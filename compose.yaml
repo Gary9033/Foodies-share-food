@@ -1,0 +1,17 @@
+services:
+  foodie-map:
+    build:
+      context: .
+      # 資料改從其他網址下載：DATA_URL=<zip 網址> docker compose up -d --build
+      args:
+        DATA_URL: ${DATA_URL:-}
+    image: foodie-map
+    container_name: foodie-map
+    ports:
+      - "${PORT:-3000}:3000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/meta').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

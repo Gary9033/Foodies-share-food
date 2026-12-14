@@ -39,11 +39,21 @@ npm start
 ### 用 Docker
 
 ```bash
-docker build -t foodie-map .
-docker run -d -p 3000:3000 --name foodie-map foodie-map
+git clone https://github.com/Gary9033/Foodies-share-food.git
+cd Foodies-share-food
+docker compose up -d
 ```
 
-建置時會自動下載資料，不需要先跑 `fetch-data`。
+打開 <http://localhost:3000>。建置時會自動下載資料，不需要先跑 `fetch-data`，容器重開機後也會自動啟動。
+
+| 想做的事 | 指令 |
+|---|---|
+| 換 port | `PORT=8080 docker compose up -d` |
+| 更新到最新程式和資料 | `git pull && docker compose build --no-cache && docker compose up -d` |
+| 看紀錄 | `docker compose logs -f` |
+| 停止 | `docker compose down` |
+
+不用 Compose 的話：`docker build -t foodie-map .`，再 `docker run -d -p 3000:3000 foodie-map`。
 
 ### 放上雲端（Render、Railway、Fly.io、自己的主機…）
 
