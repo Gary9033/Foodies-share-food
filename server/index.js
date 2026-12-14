@@ -4,7 +4,7 @@ import fs from "node:fs";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
 import { DB_PATH, IMG_DIR, WEB_DIR, DIST_DIR } from "./paths.js";
-import { createApi } from "./api.js";
+import { createApi, buildDataset } from "./api.js";
 
 const dev = process.argv.includes("--dev");
 const PORT = Number(process.env.PORT) || 3000;
@@ -17,6 +17,9 @@ const db = new DatabaseSync(DB_PATH, { readOnly: true });
 
 const app = express();
 app.use("/api", createApi(db));
+// 前端一次載入整份資料、在瀏覽器裡篩選（和 Cloudflare 靜態版共用同一份前端）
+const dataset = JSON.stringify(buildDataset(db));
+app.get("/data.json", (_req, res) => res.type("json").send(dataset));
 app.use("/images", express.static(IMG_DIR, { maxAge: "30d", immutable: true }));
 
 if (dev) {

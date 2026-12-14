@@ -55,7 +55,31 @@ docker compose up -d
 
 不用 Compose 的話：`docker build -t foodie-map .`，再 `docker run -d -p 3000:3000 foodie-map`。
 
-### 放上雲端（Render、Railway、Fly.io、自己的主機…）
+### 放上 Cloudflare（免費、不需要伺服器）
+
+網站可以打包成純靜態檔案：店家資料是一個 `data.json`（壓縮後約 0.5 MB），篩選和拉霸都在瀏覽器裡算，所以 Cloudflare Workers 或 Pages 的免費方案就能跑，沒有流量額度問題。
+
+**從 GitHub 自動部署**：fork 這個 repo，到 Cloudflare 後台選 Workers & Pages → Create → Import a repository，選你的 fork，然後設定：
+
+| 設定 | Workers | Pages |
+|---|---|---|
+| Build command | `npm run fetch-data && npm run build:static` | `npm run fetch-data && npm run build:static` |
+| Deploy command | `npx wrangler deploy`（預設值） | 不需要 |
+| Build output directory | 不需要（寫在 `wrangler.jsonc`） | `dist` |
+
+之後每次 push 都會自動重新部署。Node 版本由 `.node-version` 指定。
+
+**從自己電腦部署**：
+
+```bash
+npm install
+npm run fetch-data
+npm run build:static   # 產生 dist/：網頁 + data.json + 照片
+npx wrangler login     # 第一次才需要
+npx wrangler deploy
+```
+
+### 放上其他雲端（Render、Railway、Fly.io、自己的主機…）
 
 能跑 Node 22.13 以上的平台都可以，支援 Docker 的也能直接用專案裡的 `Dockerfile`。
 
@@ -90,9 +114,9 @@ npm run prices   # 讀根目錄最新的「*價格清單*.xlsx」，更新店家
 
 | 資料夾 | 內容 |
 |---|---|
-| `server/` | Express API，用 Node 內建的 `node:sqlite` 讀資料庫（不需編譯任何套件） |
-| `web/` | React + Vite 前端 |
-| `scripts/` | 匯入、更新價格、下載資料、產生 README 地圖的腳本 |
+| `server/` | Express 伺服器，用 Node 內建的 `node:sqlite` 讀資料庫（不需編譯任何套件），提供 `/data.json` 與 `/api` |
+| `web/` | React + Vite 前端；`src/localApi.js` 載入 `data.json` 後在瀏覽器裡篩選 |
+| `scripts/` | 匯入、更新價格、下載資料、靜態打包、產生 README 地圖的腳本 |
 | `data/` | `food.db` 與 `images/`，由 `fetch-data` 或 `import` 產生，不進 git |
 
 <details>
@@ -110,8 +134,11 @@ npm run prices   # 讀根目錄最新的「*價格清單*.xlsx」，更新店家
 <details>
 <summary><strong>API</strong></summary>
 
+網站本身只用 `/data.json`（全部店家 + 首頁資料，由 `buildDataset` 產生），下面的 `/api` 只在 Node 版提供，給想自己串接資料的人用。`web/src/localApi.js` 在瀏覽器裡實作了同樣的查詢，回傳格式相同。
+
 | 路徑 | 說明 |
 |---|---|
+| `GET /data.json` | 整份資料：`meta`（同 `/api/meta`）與 `shops`（全部店家） |
 | `GET /api/meta` | 統計、縣市／區筆數、地圖、foodie 名單、料理分類 |
 | `GET /api/shops?city=&district=&q=&cat=&price=&star=&sort=rating&facets=1` | 店家列表（`facets=1` 附料理／人均分級數量；`price=1..4` 或 `none` 依實際人均分級） |
 | `GET /api/shops/:id` | 單一店家 |

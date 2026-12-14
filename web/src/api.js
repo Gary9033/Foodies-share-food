@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { localApi } from "./localApi.js";
 
 function qs(params) {
   const p = new URLSearchParams();
@@ -7,10 +8,11 @@ function qs(params) {
   return s ? "?" + s : "";
 }
 
+// 資料一次載入後在瀏覽器裡查詢（見 localApi.js），所以 Cloudflare 等純靜態主機也能跑
 export async function api(path, params = {}, { signal } = {}) {
-  const res = await fetch("/api" + path + qs(params), { signal });
-  if (!res.ok) throw new Error(`API ${path} 失敗（${res.status}）`);
-  return res.json();
+  const data = await localApi(path, params);
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  return data;
 }
 
 // 依 params 取資料；params 變動就重抓，舊請求會被取消。skip 為 true 時不抓。

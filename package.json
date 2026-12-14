@@ -11,6 +11,7 @@
     "fetch-data": "node scripts/fetch-data.mjs",
     "dev": "node server/index.js --dev",
     "build": "vite build web",
+    "build:static": "vite build web && node scripts/build-static.mjs",
     "start": "node server/index.js"
   },
   "dependencies": {

@@ -1,13 +1,13 @@
 import express from "express";
 import { CATEGORY_NAMES } from "./categories.js";
 
-const SHOP_COLUMNS = `
+export const SHOP_COLUMNS = `
   s.*,
   (SELECT json_group_array(handle) FROM
      (SELECT handle FROM shop_foodies sf WHERE sf.shop_id = s.id ORDER BY pos)) AS foodies_json`;
 
 // 資料庫欄位 → 前端用的物件（欄位名沿用原網頁）
-function toShop(r) {
+export function toShop(r) {
   return {
     id: r.id,
     city: r.city,
@@ -57,6 +57,38 @@ function toShop(r) {
   };
 }
 
+// 首頁需要的東西：統計、縣市、區、地圖、foodie 名單、料理分類（/api/meta 與 /data.json 共用）
+export function buildMeta(db) {
+  const all = (sql) => db.prepare(sql).all();
+  const total = db.prepare("SELECT COUNT(*) n FROM shops").get().n;
+  const cities = all("SELECT city, COUNT(*) AS count FROM shops GROUP BY city ORDER BY count DESC, MIN(id)");
+  const districts = all(
+    "SELECT city, district, COUNT(*) AS count FROM shops GROUP BY city, district ORDER BY city, count DESC, MIN(id)");
+  const counts = db.prepare(`SELECT
+      SUM(image IS NOT NULL)      AS withImage,
+      SUM(g_checked IS NOT NULL)  AS gChecked,
+      SUM(grating IS NOT NULL)    AS withRating,
+      SUM(avg_band IS NOT NULL)   AS withAvgPrice,
+      SUM(dish_price IS NOT NULL) AS withDishPrice,
+      SUM(promo IS NOT NULL)      AS withPromo
+    FROM shops`).get();
+  return {
+    stats: { total, cities: cities.length, ...counts },
+    cities,
+    districts,
+    regions: all("SELECT name, path, label, label_x AS x, label_y AS y FROM regions"),
+    foodies: all("SELECT handle, rank, fans, note FROM foodies ORDER BY rank"),
+    categories: CATEGORY_NAMES,
+  };
+}
+
+// 整份資料一次給前端（靜態版的 data.json）：首頁資料 + 全部店家，店家附搜尋用文字 _s
+export function buildDataset(db) {
+  const shops = db.prepare(`SELECT ${SHOP_COLUMNS} FROM shops s ORDER BY s.id`).all()
+    .map((r) => ({ ...toShop(r), _s: r.search_text || "" }));
+  return { meta: buildMeta(db), shops };
+}
+
 const str = (x) => (typeof x === "string" ? x.trim() : "");
 
 // 把查詢參數轉成 WHERE；skip 用來在算篩選數量時略過某個條件
@@ -99,28 +131,7 @@ export function createApi(db) {
   const get = (sql, params = []) => db.prepare(sql).get(...params);
 
   // 一次載入首頁需要的東西：統計、縣市、區、地圖、foodie 名單
-  router.get("/meta", (_req, res) => {
-    const total = get("SELECT COUNT(*) n FROM shops").n;
-    const cities = all("SELECT city, COUNT(*) AS count FROM shops GROUP BY city ORDER BY count DESC, MIN(id)");
-    const districts = all(
-      "SELECT city, district, COUNT(*) AS count FROM shops GROUP BY city, district ORDER BY city, count DESC, MIN(id)");
-    const counts = get(`SELECT
-        SUM(image IS NOT NULL)      AS withImage,
-        SUM(g_checked IS NOT NULL)  AS gChecked,
-        SUM(grating IS NOT NULL)    AS withRating,
-        SUM(avg_band IS NOT NULL)   AS withAvgPrice,
-        SUM(dish_price IS NOT NULL) AS withDishPrice,
-        SUM(promo IS NOT NULL)      AS withPromo
-      FROM shops`);
-    res.json({
-      stats: { total, cities: cities.length, ...counts },
-      cities,
-      districts,
-      regions: all("SELECT name, path, label, label_x AS x, label_y AS y FROM regions"),
-      foodies: all("SELECT handle, rank, fans, note FROM foodies ORDER BY rank"),
-      categories: CATEGORY_NAMES,
-    });
-  });
+  router.get("/meta", (_req, res) => res.json(buildMeta(db)));
 
   // 店家列表：?city=&district=&q=&cat=&price=&star=&sort=rating&facets=1
   router.get("/shops", (req, res) => {
