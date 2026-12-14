@@ -1,0 +1,173 @@
+import express from "express";
+import { CATEGORY_NAMES } from "./categories.js";
+
+const SHOP_COLUMNS = `
+  s.*,
+  (SELECT json_group_array(handle) FROM
+     (SELECT handle FROM shop_foodies sf WHERE sf.shop_id = s.id ORDER BY pos)) AS foodies_json`;
+
+// 資料庫欄位 → 前端用的物件（欄位名沿用原網頁）
+function toShop(r) {
+  return {
+    id: r.id,
+    city: r.city,
+    district: r.district,
+    name: r.name,
+    type: r.type,
+    note: r.note,
+    category: r.category,
+    date: r.post_date,
+    url: r.url,
+    url2: r.url2,
+    url2Label: r.url2_label,
+    img: r.image ? `/images/${r.image}` : null,
+    imgSrc: r.img_src,
+    imgNote: r.img_note,
+    gmaps: r.gmaps,
+    hours: r.hours,
+    addr: r.addr,
+    phone: r.phone,
+    site: r.site,
+    offerings: r.offerings,
+    price: r.price,
+    priceSrc: r.price_src,
+    priceBand: r.price_band,
+    priceBandEst: r.price_band_est,
+    priceEvidence: r.price_evidence,
+    dish: r.dish,
+    dishPrice: r.dish_price,
+    avgPrice: r.avg_price,
+    avgBasis: r.avg_basis,
+    avgBand: r.avg_band,
+    priceSources: r.price_sources,
+    priceLinks: r.price_links ? r.price_links.split(/\n+/).filter(Boolean) : [],
+    priceChecked: r.price_checked,
+    priceStatus: r.price_status,
+    priceNote: r.price_note,
+    gChecked: r.g_checked,
+    grating: r.grating,
+    gcount: r.gcount,
+    googleStatus: r.google_status,
+    gratingSrc: r.grating_src,
+    promo: r.promo,
+    promoSrc: r.promo_src,
+    promoWhen: r.promo_when,
+    promoChecked: r.promo_checked,
+    foodies: JSON.parse(r.foodies_json),
+  };
+}
+
+const str = (x) => (typeof x === "string" ? x.trim() : "");
+
+// 把查詢參數轉成 WHERE；skip 用來在算篩選數量時略過某個條件
+function buildWhere(f, skip = []) {
+  const c = [];
+  const p = [];
+  const use = (k) => f[k] && !skip.includes(k);
+  if (use("city")) { c.push("s.city = ?"); p.push(f.city); }
+  if (use("district")) { c.push("s.district = ?"); p.push(f.district); }
+  if (use("q")) { c.push("instr(s.search_text, ?) > 0"); p.push(f.q.toLowerCase()); }
+  if (use("cat")) { c.push("s.category = ?"); p.push(f.cat); }
+  if (use("price")) {
+    // 依 Excel 實際人均分級（見 scripts/prices.mjs 的 AVG_BANDS）
+    if (f.price === "none") c.push("s.avg_band IS NULL");
+    else if (/^[1-4]$/.test(f.price)) { c.push("s.avg_band = ?"); p.push(Number(f.price)); }
+  }
+  if (use("star")) {
+    if (f.star === "has") c.push("s.grating IS NOT NULL");
+    else if (f.star === "45") c.push("s.grating >= 4.5");
+    else if (f.star === "48") c.push("s.grating >= 4.8");
+    else if (f.star === "promo") c.push("s.promo IS NOT NULL");
+  }
+  return { sql: c.length ? "WHERE " + c.join(" AND ") : "", params: p };
+}
+
+function filtersFrom(query) {
+  return {
+    city: str(query.city),
+    district: str(query.district),
+    q: str(query.q),
+    cat: str(query.cat),
+    price: str(query.price),
+    star: str(query.star),
+  };
+}
+
+export function createApi(db) {
+  const router = express.Router();
+  const all = (sql, params = []) => db.prepare(sql).all(...params);
+  const get = (sql, params = []) => db.prepare(sql).get(...params);
+
+  // 一次載入首頁需要的東西：統計、縣市、區、地圖、foodie 名單
+  router.get("/meta", (_req, res) => {
+    const total = get("SELECT COUNT(*) n FROM shops").n;
+    const cities = all("SELECT city, COUNT(*) AS count FROM shops GROUP BY city ORDER BY count DESC, MIN(id)");
+    const districts = all(
+      "SELECT city, district, COUNT(*) AS count FROM shops GROUP BY city, district ORDER BY city, count DESC, MIN(id)");
+    const counts = get(`SELECT
+        SUM(image IS NOT NULL)      AS withImage,
+        SUM(g_checked IS NOT NULL)  AS gChecked,
+        SUM(grating IS NOT NULL)    AS withRating,
+        SUM(avg_band IS NOT NULL)   AS withAvgPrice,
+        SUM(dish_price IS NOT NULL) AS withDishPrice,
+        SUM(promo IS NOT NULL)      AS withPromo
+      FROM shops`);
+    res.json({
+      stats: { total, cities: cities.length, ...counts },
+      cities,
+      districts,
+      regions: all("SELECT name, path, label, label_x AS x, label_y AS y FROM regions"),
+      foodies: all("SELECT handle, rank, fans, note FROM foodies ORDER BY rank"),
+      categories: CATEGORY_NAMES,
+    });
+  });
+
+  // 店家列表：?city=&district=&q=&cat=&price=&star=&sort=rating&facets=1
+  router.get("/shops", (req, res) => {
+    const f = filtersFrom(req.query);
+    const w = buildWhere(f);
+    const order = req.query.sort === "rating" ? "COALESCE(s.grating, 0) DESC, s.id" : "s.id";
+    const shops = all(`SELECT ${SHOP_COLUMNS} FROM shops s ${w.sql} ORDER BY ${order}`, w.params).map(toShop);
+    const out = { count: shops.length, shops };
+
+    if (req.query.facets) {
+      // 和原網頁一樣：料理數量套用價格條件、價格數量套用料理條件
+      const scope = buildWhere(f, ["cat", "price"]);
+      const byCat = buildWhere(f, ["cat"]);
+      const byPrice = buildWhere(f, ["price"]);
+      out.facets = {
+        total: get(`SELECT COUNT(*) n FROM shops s ${scope.sql}`, scope.params).n,
+        categories: all(`SELECT s.category AS key, COUNT(*) AS count FROM shops s ${byCat.sql} GROUP BY s.category`, byCat.params),
+        prices: all(`SELECT COALESCE(s.avg_band, 'none') AS key, COUNT(*) AS count FROM shops s ${byPrice.sql}
+                     GROUP BY COALESCE(s.avg_band, 'none')`, byPrice.params),
+      };
+    }
+    res.json(out);
+  });
+
+  router.get("/shops/:id", (req, res) => {
+    const row = get(`SELECT ${SHOP_COLUMNS} FROM shops s WHERE s.id = ?`, [Number(req.params.id)]);
+    if (!row) return res.status(404).json({ error: "not found" });
+    res.json(toShop(row));
+  });
+
+  // 拉霸機：符合條件的店數
+  router.get("/slot", (req, res) => {
+    const w = buildWhere(filtersFrom(req.query));
+    res.json({ count: get(`SELECT COUNT(*) n FROM shops s ${w.sql}`, w.params).n });
+  });
+
+  // 拉霸機：抽一家（必中），附一家「差一點」用的別家，和轉動時輪播用的店
+  router.get("/slot/spin", (req, res) => {
+    const w = buildWhere(filtersFrom(req.query));
+    const pickRow = get(`SELECT ${SHOP_COLUMNS} FROM shops s ${w.sql} ORDER BY RANDOM() LIMIT 1`, w.params);
+    if (!pickRow) return res.json({ pick: null });
+    const notPick = w.sql ? `${w.sql} AND s.id <> ?` : "WHERE s.id <> ?";
+    const light = (r) => ({ id: r.id, name: r.name, img: r.image ? `/images/${r.image}` : null });
+    const decoy = get(`SELECT s.id, s.name, s.image FROM shops s ${notPick} ORDER BY RANDOM() LIMIT 1`, [...w.params, pickRow.id]);
+    const reel = all(`SELECT s.id, s.name, s.image FROM shops s ${w.sql} ORDER BY RANDOM() LIMIT 24`, w.params);
+    res.json({ pick: toShop(pickRow), decoy: decoy ? light(decoy) : null, reel: reel.map(light) });
+  });
+
+  return router;
+}

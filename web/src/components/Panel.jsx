@@ -1,0 +1,161 @@
+import { forwardRef, useEffect, useState } from "react";
+import { useApi, bandLabel } from "../api.js";
+import ShopCard from "./ShopCard.jsx";
+
+function Crumbs({ view, onHome, onCity }) {
+  return (
+    <nav className="crumbs">
+      <button onClick={onHome}>全台灣</button>
+      {view.city && <>›<button onClick={onCity}>{view.city}</button></>}
+      {view.district && <>›<span>{view.district}</span></>}
+    </nav>
+  );
+}
+
+function Chip({ selected, onClick, children, n }) {
+  return (
+    <button className={"chip" + (selected ? " sel-chip" : "")} onClick={onClick}>
+      {children}{n != null && <span className="n">{n}</span>}
+    </button>
+  );
+}
+
+function Status({ state }) {
+  if (state.error) return <p className="status-msg error">{state.error.message}</p>;
+  if (state.loading && !state.data) return <p className="status-msg">載入中…</p>;
+  return null;
+}
+
+// 首頁：搜尋＋縣市列表
+function Home({ meta, onCity }) {
+  const [input, setInput] = useState("");
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setQ(input.trim()), 200);
+    return () => clearTimeout(t);
+  }, [input]);
+  const res = useApi("/shops", { q }, !q);
+  const withData = new Set(meta.cities.map((c) => c.city));
+  const empty = meta.regions.filter((r) => !withData.has(r.name)).map((r) => r.name);
+
+  return (
+    <>
+      <h2>選一個縣市</h2>
+      <p className="sub">點地圖，或從下面選。數字是探店筆數。</p>
+      <input className="search" type="search" placeholder="搜店名、料理、區或 foodie…" aria-label="搜尋店家"
+        value={input} onChange={(e) => setInput(e.target.value)} />
+      {q && (
+        <div>
+          <Status state={res} />
+          {res.data && (
+            <>
+              <p className="sub">{res.data.count} 筆結果</p>
+              {res.data.count > 0 && (
+                <div className="cards" style={{ marginBottom: 20 }}>
+                  {res.data.shops.map((s) => <ShopCard key={s.id} shop={s} showPlace />)}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      <div className="group-label">有資料（{meta.cities.length}）</div>
+      <div className="chips">
+        {meta.cities.map((c) => <Chip key={c.city} n={c.count} onClick={() => onCity(c.city)}>{c.city}</Chip>)}
+      </div>
+      {empty.length > 0 && (
+        <>
+          <div className="group-label">尚無資料</div>
+          <div className="chips">{empty.map((c) => <span key={c} className="chip off">{c}</span>)}</div>
+        </>
+      )}
+    </>
+  );
+}
+
+// 縣市：列出各區
+function City({ meta, city, onDistrict }) {
+  const dists = meta.districts.filter((d) => d.city === city);
+  const total = dists.reduce((a, d) => a + d.count, 0);
+  return (
+    <>
+      <h2>{city}</h2>
+      <p className="sub">共 {total} 筆，分布在 {dists.length} 個區。點一個區看店家。</p>
+      <div className="chips">
+        {dists.map((d) => <Chip key={d.district} n={d.count} onClick={() => onDistrict(d.district)}>{d.district}</Chip>)}
+      </div>
+    </>
+  );
+}
+
+// 區：篩選＋店家卡片（篩選與數量都由資料庫算）
+function District({ meta, view, setFilter }) {
+  const res = useApi("/shops", {
+    city: view.city, district: view.district, cat: view.cat, price: view.price, sort: view.sort, facets: 1,
+  });
+  const d = res.data;
+  if (!d) return <><h2>{view.city} · {view.district}</h2><Status state={res} /></>;
+
+  const f = d.facets;
+  const catCount = Object.fromEntries(f.categories.map((c) => [c.key, c.count]));
+  const priceCount = Object.fromEntries(f.prices.map((p) => [String(p.key), p.count]));
+  const catTotal = f.categories.reduce((a, c) => a + c.count, 0);
+  const priceTotal = f.prices.reduce((a, p) => a + p.count, 0);
+  const filtered = view.cat || view.price;
+
+  return (
+    <>
+      <h2>{view.city} · {view.district}</h2>
+      <p className="sub">共 {f.total} 筆探店紀錄{filtered ? `，篩選後 ${d.count} 筆` : ""}</p>
+      {f.total > 0 ? (
+        <>
+          <div className="group-label">料理篩選（本區數量）</div>
+          <div className="chips">
+            <Chip selected={!view.cat} n={catTotal} onClick={() => setFilter({ cat: "" })}>全部</Chip>
+            {meta.categories.filter((c) => catCount[c]).map((c) => (
+              <Chip key={c} selected={view.cat === c} n={catCount[c]} onClick={() => setFilter({ cat: c })}>{c}</Chip>
+            ))}
+          </div>
+          <div className="group-label">人均篩選（本區數量，依實際價格清單）</div>
+          <div className="chips">
+            <Chip selected={!view.price} n={priceTotal} onClick={() => setFilter({ price: "" })}>全部</Chip>
+            {["1", "2", "3", "4"].filter((b) => priceCount[b]).map((b) => (
+              <Chip key={b} selected={view.price === b} n={priceCount[b]} onClick={() => setFilter({ price: b })}>{bandLabel(+b)}</Chip>
+            ))}
+            {priceCount.none && (
+              <Chip selected={view.price === "none"} n={priceCount.none} onClick={() => setFilter({ price: "none" })}>未查到</Chip>
+            )}
+          </div>
+          <div className="group-label">排序</div>
+          <div className="chips" style={{ marginBottom: 18 }}>
+            <Chip selected={!view.sort} onClick={() => setFilter({ sort: "" })}>預設</Chip>
+            <Chip selected={view.sort === "rating"} onClick={() => setFilter({ sort: "rating" })}>Google 星數高→低</Chip>
+          </div>
+        </>
+      ) : (
+        <p className="sub">此區尚無資料。</p>
+      )}
+      {d.count > 0 ? (
+        <div className="cards">{d.shops.map((s) => <ShopCard key={s.id} shop={s} />)}</div>
+      ) : (
+        f.total > 0 && <p className="sub">此區沒有符合篩選的店家，點「全部」看本區所有店家。</p>
+      )}
+    </>
+  );
+}
+
+const Panel = forwardRef(function Panel({ meta, view, onHome, onCity, onDistrict, setFilter }, ref) {
+  const key = `${view.city || ""}|${view.district || ""}`;
+  return (
+    <main className="panel" ref={ref} aria-live="polite">
+      <div className="fade" key={key}>
+        {view.city && <Crumbs view={view} onHome={onHome} onCity={() => onCity(view.city)} />}
+        {!view.city && <Home meta={meta} onCity={onCity} />}
+        {view.city && !view.district && <City meta={meta} city={view.city} onDistrict={onDistrict} />}
+        {view.city && view.district && <District meta={meta} view={view} setFilter={setFilter} />}
+      </div>
+    </main>
+  );
+});
+
+export default Panel;
