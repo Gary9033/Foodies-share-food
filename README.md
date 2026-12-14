@@ -2,10 +2,23 @@
 
 <p align="center">56 位美食 foodie 推薦的 1,423 家店，用地圖挑縣市、用拉霸機決定今天吃什麼。</p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/map-dark.svg">
-  <img src="docs/map-light.svg" alt="各縣市推薦店家數：台中市 346 家最多，其次台北市 290、高雄市 224、桃園市 166、台南市 116、新北市 99">
-</picture>
+<p align="center">
+  <a href="https://foodies-share-food.a34434258.workers.dev">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/open-dark.svg">
+      <img src="docs/open-light.svg" alt="打開美食地圖" width="264" height="64">
+    </picture>
+  </a>
+  <br>
+  <sub>網址：<a href="https://foodies-share-food.a34434258.workers.dev">foodies-share-food.a34434258.workers.dev</a>，免安裝，手機也能用</sub>
+</p>
+
+<a href="https://foodies-share-food.a34434258.workers.dev">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/map-dark.svg">
+    <img src="docs/map-light.svg" alt="各縣市推薦店家數：台中市 346 家最多，其次台北市 290、高雄市 224、桃園市 166、台南市 116、新北市 99。點圖片打開美食地圖">
+  </picture>
+</a>
 
 ## 可以做什麼
 
