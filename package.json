@@ -8,6 +8,7 @@
   "scripts": {
     "import": "node scripts/import.mjs",
     "prices": "node scripts/prices.mjs",
+    "fetch-data": "node scripts/fetch-data.mjs",
     "dev": "node server/index.js --dev",
     "build": "vite build web",
     "start": "node server/index.js"

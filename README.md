@@ -1,28 +1,92 @@
-# 台灣 Foodie 美食地圖（SQLite + React）
+<h1 align="center">台灣 Foodie 美食地圖</h1>
 
-由原本 143 MB 的單檔網頁（`part-aa`～`part-af` 分割的 zip）轉成：
+<p align="center">56 位美食 foodie 推薦的 1,423 家店，用地圖挑縣市、用拉霸機決定今天吃什麼。</p>
 
-- **資料庫**：`data/food.db`（SQLite，用 Node 內建的 `node:sqlite`，免編譯）
-- **照片**：`data/images/<id>.jpg`（原本內嵌的 base64 抽成檔案）
-- **後端**：Express API（`server/`）
-- **前端**：React + Vite（`web/`），外觀與功能沿用原網頁
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/map-dark.svg">
+  <img src="docs/map-light.svg" alt="各縣市推薦店家數：台中市 346 家最多，其次台北市 290、高雄市 224、桃園市 166、台南市 116、新北市 99">
+</picture>
 
-需要 Node.js 22.13 以上（建議 24）。
+## 可以做什麼
 
-## 使用
+- **地圖找店**：點縣市、再選區，看這一帶有哪些 foodie 推薦的店。
+- **篩選**：依料理分類（咖啡甜點、小吃、火鍋、燒肉、日式…）、實際人均價位、Google 星數縮小範圍。
+- **拉霸機**：設好條件拉一下，一定抽中一家符合條件的店。
+- **看是誰推薦的**：每家店都列出推薦它的 foodie 與招牌菜價格。
+
+## 自己架一個
+
+需要 [Node.js](https://nodejs.org/) 22.13 以上（建議 24）。店家資料和照片約 100 MB，放在 [Releases](https://github.com/Gary9033/Foodies-share-food/releases)，不在 git 裡，第 3 步會自動下載。
 
 ```bash
+# 1. 取得程式碼
+git clone https://github.com/Gary9033/Foodies-share-food.git
+cd Foodies-share-food
+
+# 2. 安裝套件
 npm install
-npm run import   # 從 part-a? 匯入 → data/food.db + data/images/（可重跑，會重建）
-npm run prices   # 只更新實際價格：讀根目錄最新的 *價格清單*.xlsx（import 時也會自動套用）
-npm run dev      # 開發模式：http://localhost:3000（前端熱更新）
-# 或
-npm run build && npm start   # 正式模式
+
+# 3. 下載店家資料（food.db + 1,423 張照片）到 data/
+npm run fetch-data
+
+# 4. 打包前端並啟動
+npm run build
+npm start
 ```
 
-`npm run import -- <資料夾或 .html>` 可指定其他來源。
+打開 <http://localhost:3000> 就能用。要換 port：`PORT=8080 npm start`（PowerShell 用 `$env:PORT=8080; npm start`）。
 
-## 資料表
+### 用 Docker
+
+```bash
+docker build -t foodie-map .
+docker run -d -p 3000:3000 --name foodie-map foodie-map
+```
+
+建置時會自動下載資料，不需要先跑 `fetch-data`。
+
+### 放上雲端（Render、Railway、Fly.io、自己的主機…）
+
+能跑 Node 22.13 以上的平台都可以，支援 Docker 的也能直接用專案裡的 `Dockerfile`。
+
+| 設定 | 填入 |
+|---|---|
+| Build command | `npm install && npm run fetch-data && npm run build` |
+| Start command | `npm start` |
+| Port | 讀環境變數 `PORT`，多數平台會自動設定 |
+
+## 資料下載
+
+| 檔案 | 內容 | 大小 |
+|---|---|---|
+| [`food-data.zip`](https://github.com/Gary9033/Foodies-share-food/releases/latest/download/food-data.zip) | `food.db`（SQLite）與 `images/`（店家照片），解壓到 `data/` | 約 102 MB |
+
+`npm run fetch-data` 下載的就是這個檔案。其他用法：
+
+| 情況 | 指令 |
+|---|---|
+| 已經手動下載好 zip | `npm run fetch-data -- 路徑/food-data.zip` |
+| 資料放在別的網址 | `npm run fetch-data -- <網址>`，或設環境變數 `DATA_URL` |
+| 已有資料、想換成最新版 | `npm run fetch-data -- --force` |
+
+也可以不用指令，自己把 zip 解壓成 `data/food.db` 和 `data/images/*.jpg`。
+
+## 開發
+
+```bash
+npm run dev      # http://localhost:3000，改前端會即時更新
+npm run prices   # 讀根目錄最新的「*價格清單*.xlsx」，更新店家的實際價格
+```
+
+| 資料夾 | 內容 |
+|---|---|
+| `server/` | Express API，用 Node 內建的 `node:sqlite` 讀資料庫（不需編譯任何套件） |
+| `web/` | React + Vite 前端 |
+| `scripts/` | 匯入、更新價格、下載資料、產生 README 地圖的腳本 |
+| `data/` | `food.db` 與 `images/`，由 `fetch-data` 或 `import` 產生，不進 git |
+
+<details>
+<summary><strong>資料表</strong></summary>
 
 | 表 | 內容 |
 |---|---|
@@ -31,7 +95,10 @@ npm run build && npm start   # 正式模式
 | `shop_foodies` | 店家 ↔ 推薦的 foodie（多對多） |
 | `regions` | 縣市地圖 SVG 路徑與標籤位置（`path` 為 NULL 的是尚無資料的離島） |
 
-## API
+</details>
+
+<details>
+<summary><strong>API</strong></summary>
 
 | 路徑 | 說明 |
 |---|---|
@@ -41,3 +108,26 @@ npm run build && npm start   # 正式模式
 | `GET /api/slot?…` | 拉霸機：符合條件的店數 |
 | `GET /api/slot/spin?…` | 拉霸機：抽一家（必中） |
 | `GET /images/<id>.jpg` | 店家照片 |
+
+</details>
+
+<details>
+<summary><strong>從原始網頁重建資料</strong></summary>
+
+`data/` 最初是從一個 143 MB 的單檔網頁匯入的（分割成 `part-aa`～`part-af` 的 zip，不在 repo 裡）。有原始檔才需要這一步：
+
+```bash
+npm run import                      # 讀根目錄的 part-a?，重建 data/food.db 與 data/images/
+npm run import -- <資料夾或 .html>    # 指定其他來源
+```
+
+</details>
+
+<details>
+<summary><strong>發佈新版資料（維護者）</strong></summary>
+
+1. 更新 `data/` 後重新打包成 `food-data.zip`，`food.db` 和 `images/` 要放在 zip 的最上層。
+2. 在 GitHub 建立新的 Release，上傳成附件，檔名維持 `food-data.zip`。`fetch-data` 會自動抓最新的 Release。
+3. 店家數有變的話，執行 `node scripts/readme-map.mjs` 重畫 README 的地圖。
+
+</details>
