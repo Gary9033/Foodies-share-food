@@ -81,6 +81,9 @@ export function buildMeta(db) {
     districts,
     regions: all("SELECT name, path, label, label_x AS x, label_y AS y FROM regions"),
     foodies: all("SELECT handle, rank, fans, note FROM foodies ORDER BY rank"),
+    // 店家有、但不在 foodie 名單裡的（由價格清單新增的店帶進來，沒有核實過的追蹤數）
+    extraFoodies: all(`SELECT sf.handle, COUNT(*) AS count FROM shop_foodies sf
+      WHERE sf.handle NOT IN (SELECT handle FROM foodies) GROUP BY sf.handle ORDER BY count DESC, sf.handle`),
     categories: CATEGORY_NAMES,
   };
 }

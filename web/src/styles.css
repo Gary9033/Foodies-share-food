@@ -111,6 +111,9 @@ section.info h2{font-family:"Noto Serif TC",serif;margin:0 0 14px;font-size:1.4r
 .foodie .handle{font-weight:700;word-break:break-all}
 .foodie .fans{color:var(--muted);font-size:.9rem}
 .foodie p{margin:7px 0 0;font-size:.9rem;color:var(--muted)}
+.extra-title{font-family:"Noto Serif TC",serif;font-size:1.15rem;margin:22px 0 2px}
+.extra-note{margin:0 0 10px;font-size:.9rem;color:var(--muted)}
+.foodies.extra .foodie{padding:10px 14px}
 .method{margin-top:20px;color:var(--muted);font-size:.95rem}
 .method li{margin-bottom:7px}
 .method b{color:var(--ink)}

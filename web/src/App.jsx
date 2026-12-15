@@ -40,7 +40,7 @@ export default function App() {
           onHome={() => setView(HOME)} onCity={selectCity} onDistrict={selectDistrict} setFilter={setFilter} />
       </div>
 
-      <FoodieSection foodies={m.foodies} />
+      <FoodieSection foodies={m.foodies} extra={m.extraFoodies || []} />
       <footer>地圖縣市界線由公開行政區界資料簡化繪製；澎湖、金門、連江尚無資料，未畫入主島圖。</footer>
     </div>
   );

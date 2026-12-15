@@ -21,7 +21,7 @@ export function Stats({ stats }) {
   return <div className="stats">{items.map(([x], i) => <span className="stat" key={i}>{x}</span>)}</div>;
 }
 
-export function FoodieSection({ foodies }) {
+export function FoodieSection({ foodies, extra = [] }) {
   return (
     <section className="info">
       <h2>{foodies.length} 位 Foodie（2026-12-13 IG 追蹤數核實，10 萬以上全加入）</h2>
@@ -35,6 +35,20 @@ export function FoodieSection({ foodies }) {
           </div>
         ))}
       </div>
+      {extra.length > 0 && (
+        <>
+          <h3 className="extra-title">另外 {extra.length} 位：由實際價格清單新增的店帶進來</h3>
+          <p className="extra-note">這幾位還沒核實 IG 追蹤數，所以不排名、不列追蹤數；數字是本圖推薦的店家數。</p>
+          <div className="foodies extra">
+            {extra.map((f) => (
+              <div className="foodie" key={f.handle}>
+                <div className="handle">{f.handle}</div>
+                <div className="fans">本圖 {f.count} 筆</div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
       <div className="method">
         <h2 style={{ marginTop: 6 }}>怎麼篩的、限制在哪</h2>
         <ul>
