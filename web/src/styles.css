@@ -187,20 +187,7 @@ h1,h2,h3{margin:0}
 .lever:disabled{opacity:.45;cursor:default}
 .pool{color:var(--muted);font-size:.95rem}
 .pool b{color:var(--red-ink)}
-.reels[hidden]{display:none}
-.reels{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:10px;margin-top:18px}
-.reel{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--bg);text-align:center}
-.reel img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--red-soft)}
-.reel .rname{padding:8px 6px;font-weight:700;font-size:.92rem;min-height:2.6em;display:flex;align-items:center;justify-content:center}
-.reel.mid{border-color:var(--red);border-width:2px}
-.reel.spin img{filter:blur(1.5px) saturate(1.2)}
 .slot-result{margin-top:16px}
-.slot-result .cards{grid-template-columns:minmax(0,420px)}
-.reel.win{border-color:var(--star);border-width:3px;box-shadow:0 0 0 3px color-mix(in srgb,var(--star) 30%,transparent)}
-.reel.pair{border-color:var(--star);border-width:2px}
-.reel.odd{opacity:.55}
-.reel.stopped{animation:reelpop .28s ease}
-@keyframes reelpop{0%{transform:translateY(-4px)}60%{transform:translateY(2px)}100%{transform:none}}
 .slot-status{border-radius:var(--radius);padding:13px 16px;margin:0 0 12px;font-weight:700}
 .slot-status.win{background:#fff4d9;color:#6e4700;font-size:1.08rem;text-align:center}
 .slot-status.miss{background:var(--bg);color:var(--ink);border:1px dashed var(--line)}
@@ -241,7 +228,7 @@ footer{color:var(--muted);font-size:.82rem;margin:28px 0 48px;text-align:center}
 .status-msg.error{color:var(--red-ink);font-weight:700}
 .fade{animation:fade .3s ease}
 @keyframes fade{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.fade,.reel.stopped{animation:none}.county{transition:none}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}.county{transition:none}}
 
 /* ---------- 窄螢幕 ---------- */
 @media (max-width:820px){
@@ -252,59 +239,168 @@ footer{color:var(--muted);font-size:.82rem;margin:28px 0 48px;text-align:center}
   .wrap{padding:0 14px}
 }
 @media (max-width:620px){
-  .reels{gap:7px}.reel .rname{font-size:.8rem}
   .cards{grid-template-columns:1fr}
 }
 
-/* ---------- 動態（依 Emil Kowalski 的規範：只動 transform／opacity、強 ease-out、
-   懸停只給滑鼠、尊重減少動態效果） ---------- */
+
+/* ======================================================================
+   動態（Emil Kowalski 規範：transform／opacity 為主、強 ease-out、懸停只給滑鼠、
+   尊重減少動態效果）。一次性的時刻（進站、拉霸中獎）放膽，常用操作保持俐落。
+   ====================================================================== */
 :root{
-  --ease-out:cubic-bezier(0.23,1,0.32,1);      /* 進場、按壓回饋 */
-  --ease-in-out:cubic-bezier(0.77,0,0.175,1);  /* 畫面上的移動 */
-  --shadow-lift:0 2px 4px rgba(28,25,23,.06),0 14px 32px rgba(28,25,23,.10);
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --ease-in-out:cubic-bezier(0.77,0,0.175,1);
+  --shadow-lift:0 2px 4px rgba(28,25,23,.06),0 18px 36px rgba(28,25,23,.13);
+  --cabinet:#1c1917;
 }
-@media (prefers-color-scheme:dark){:root{--shadow-lift:0 2px 4px rgba(0,0,0,.35),0 14px 32px rgba(0,0,0,.4)}}
-
-/* 首頁進場編排（只在載入時播一次）：
-   標題＝主角，位移最大；說明、按鈕＝配角，延遲間隔與位移遞減；品牌字＝裝飾，只淡入；
-   精選列與找店區各自整塊進場（一個容器只進場一次，裡面的卡片不再錯開） */
-.enter{animation:enter-rise 500ms var(--ease-out) backwards}
-.enter-fade{animation-name:enter-fade;animation-duration:400ms}
-.enter-lead{--rise:14px;animation-duration:600ms}
-.enter-sub{--rise:10px;animation-delay:90ms}
-.enter-cta{--rise:6px;animation-delay:160ms}
-.enter-featured{--rise:8px;animation-delay:220ms}
-.enter-find{--rise:6px;animation-delay:280ms}
+@media (prefers-color-scheme:dark){:root{--shadow-lift:0 2px 4px rgba(0,0,0,.35),0 18px 36px rgba(0,0,0,.5)}}
 @keyframes enter-rise{from{opacity:0;transform:translateY(var(--rise,8px))}}
-@keyframes enter-fade{from{opacity:0}}
+@keyframes fade-in{from{opacity:0}}
 
-/* 按壓回饋：所有可以按的東西按下去縮一點（觸控也有效，不需要懸停判斷） */
+/* ---- 首頁進場：大標逐行從遮罩後滑上來 → 說明、按鈕跟上 → 印章蓋下去 ---- */
+.hero-title .line{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.hero-title .line>span{display:inline-block;transform-origin:0 100%;animation:line-up 950ms var(--ease-out) backwards}
+.hero-title .line:nth-child(2)>span{animation-delay:120ms}
+@keyframes line-up{from{transform:translateY(108%) rotate(4deg)}}
+.hero-title .count{display:inline-block;text-align:right;font-variant-numeric:tabular-nums}
+.enter{animation:enter-rise 600ms var(--ease-out) backwards}
+.enter-sub{--rise:14px;animation-delay:300ms}
+.enter-cta{--rise:10px;animation-delay:400ms}
+.brand{animation:fade-in 500ms ease backwards}
+.brand::before{animation:stamp-in 560ms var(--ease-out) 720ms backwards}
+@keyframes stamp-in{0%{opacity:0;transform:scale(2.6) rotate(-24deg)}55%{opacity:1;transform:scale(.86) rotate(4deg)}100%{transform:none}}
+
+/* ---- 精選列：卡片從右邊一波滑進來（延遲寫在每張卡上，間隔越來越短） ---- */
+.enter-head{--rise:10px;animation-delay:240ms}
+.tile-in{animation:tile-in 800ms var(--ease-out) backwards}
+@keyframes tile-in{from{opacity:0;transform:translateX(90px) rotate(2.5deg)}}
+.strip{padding-top:10px;margin-top:-8px;padding-bottom:22px;margin-bottom:-8px}
+
+/* ---- 地圖：第一次看到時，縣市沿台灣北→西→南→東繞一圈落下 ---- */
+.map-wait .county,.map-wait .clabel,.map-wait .sel-outline,.map-wait .legend{opacity:0}
+.map-in .county{transform-box:fill-box;transform-origin:50% 50%;animation:county-in 620ms var(--ease-out) var(--d) backwards}
+@keyframes county-in{0%{opacity:0;transform:translateY(-18px) scale(.7)}60%{opacity:1}}
+.map-in .clabel{animation:fade-in 420ms ease var(--d) backwards}
+.map-in .sel-outline{animation:fade-in 300ms ease 900ms backwards}
+.map-in .legend{animation:enter-rise 500ms var(--ease-out) 760ms backwards}
+
+/* ---- 懸停與按壓 ---- */
 .btn,.chip,.coin-opt,.act,.show-all,.lever,.crumbs button{
-  transition:transform 160ms var(--ease-out),background-color 150ms ease,border-color 150ms ease,color 150ms ease,filter 150ms ease}
-.tile{transition:transform 200ms var(--ease-out),box-shadow 200ms var(--ease-out),border-color 150ms ease}
-/* 捲動容器會裁切：給浮起與陰影留空間，用負外距抵消，版面位置不變 */
-.strip{padding-top:8px;margin-top:-6px;padding-bottom:20px;margin-bottom:-6px}
-.btn:active,.chip:not(.off):active,.coin-opt:active,.act:active,.show-all:active,
-.lever:not(:disabled):active,.crumbs button:active{transform:scale(.97)}
-.tile:active{transform:scale(.98)}
-.search{transition:border-color 150ms ease,background-color 150ms ease}
-.foodie{transition:border-color 150ms ease}
-
-/* 卡片懸停：微微浮起、照片稍微放大（只給滑鼠，觸控點一下不會卡在懸停狀態） */
-.card{transition:transform 200ms var(--ease-out),box-shadow 200ms var(--ease-out),border-color 150ms ease}
-.card-photo img,.tile-photo img{transition:transform 280ms var(--ease-out)}
+  transition:transform 180ms var(--ease-out),box-shadow 220ms var(--ease-out),background-color 150ms ease,border-color 150ms ease,color 150ms ease,filter 150ms ease}
+.card,.tile{transition:transform 260ms var(--ease-out),box-shadow 260ms var(--ease-out),border-color 150ms ease}
+.card-photo{overflow:hidden}
+.card-photo img,.tile-photo img{transition:transform 420ms var(--ease-out)}
+.ribbon{transition:transform 260ms var(--ease-out)}
+.tile-name{transition:color 150ms ease}
 @media (hover:hover) and (pointer:fine){
-  .card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lift)}
-  .card:hover .card-photo img{transform:scale(1.03)}
-  .tile:hover{transform:translateY(-3px);box-shadow:var(--shadow-lift)}
-  .tile:hover .tile-photo img{transform:scale(1.04)}
-  .tile:active{transform:scale(.98)}
+  .btn:hover,.lever:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 12px 24px -10px var(--red)}
+  .btn.ghost:hover{box-shadow:none}
+  .chip:not(.off):hover,.coin-opt:hover,.act:hover,.show-all:hover{transform:translateY(-2px)}
+  .card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lift)}
+  .card:hover .card-photo img{transform:scale(1.08)}
+  .card:hover .ribbon{transform:rotate(-5deg) scale(1.1)}
+  .tile:hover{transform:translateY(-8px) rotate(-.8deg);box-shadow:var(--shadow-lift)}
+  .tile:hover .tile-photo img{transform:scale(1.12)}
+  .tile:hover .tile-name{color:var(--red-ink)}
   .foodie:hover{border-color:var(--red)}
 }
+/* 按壓放在懸停後面，才會蓋過懸停的浮起 */
+.btn:active,.chip:not(.off):active,.coin-opt:active,.act:active,.show-all:active,
+.lever:not(:disabled):active,.crumbs button:active{transform:scale(.96);box-shadow:none}
+.tile:active,.tile:hover:active{transform:scale(.97)}
 
-/* 減少動態效果：進場只留淡入、拿掉浮起與放大；按壓縮放保留（是回饋，不是位移） */
+/* ======================================================================
+   拉霸機台
+   ====================================================================== */
+.machine{--cell:176px;position:relative;display:flex;align-items:center;gap:4px;margin-top:22px}
+.cabinet{flex:1;min-width:0;background:var(--cabinet);border-radius:24px;padding:10px 16px;
+  box-shadow:inset 0 0 0 3px var(--red),inset 0 0 0 7px var(--cabinet),inset 0 0 0 8px rgba(255,255,255,.12),var(--shadow)}
+.bulbs{display:flex;justify-content:space-between;padding:6px 6px}
+.bulb{width:10px;height:10px;border-radius:50%;background:var(--star);box-shadow:0 0 10px 1px var(--star);opacity:.22}
+.machine.is-idle .bulb:nth-child(odd){opacity:1}
+.machine.is-spinning .bulb{animation:chase 450ms steps(1,end) infinite}
+.machine.is-tease .bulb{animation:chase 180ms steps(1,end) infinite}
+.machine.is-spinning .bulb:nth-child(3n+2){animation-delay:-150ms}
+.machine.is-spinning .bulb:nth-child(3n+3){animation-delay:-300ms}
+.machine.is-tease .bulb:nth-child(3n+2){animation-delay:-60ms}
+.machine.is-tease .bulb:nth-child(3n+3){animation-delay:-120ms}
+.machine.is-win .bulb{animation:blink 260ms steps(1,end) 8 forwards}
+@keyframes chase{0%{opacity:1}33.3%,100%{opacity:.22}}
+@keyframes blink{0%{opacity:1}50%{opacity:.22}100%{opacity:1}}
+
+.reels-row{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 0}
+.window{position:relative;height:calc(var(--cell) * 1.5);overflow:hidden;border-radius:14px;background:var(--surface);
+  transition:box-shadow 220ms var(--ease-out)}
+/* 圓筒的明暗：上下壓暗，像真的滾筒 */
+.window::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,0) 24%,rgba(0,0,0,0) 76%,rgba(0,0,0,.62))}
+.reel-strip{transform:translateY(calc(var(--cell) * .25));will-change:transform}
+.cell{position:relative;height:var(--cell);background:var(--surface);border-bottom:2px solid var(--line);overflow:hidden}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.cell-noimg{display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);font-weight:700;background:var(--red-soft)}
+.cell-name{position:absolute;left:0;right:0;bottom:0;padding:22px 8px 8px;color:#fff;font-weight:700;font-size:.92rem;
+  line-height:1.3;text-align:center;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.78));
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cell.idle{display:flex;align-items:center;justify-content:center;background:var(--red-soft)}
+.cell.idle span{font-family:"Noto Serif TC",serif;font-weight:900;font-size:4rem;color:var(--red)}
+/* 中線：對齊中間那一格 */
+.payline{position:absolute;left:-10px;right:-10px;top:50%;height:var(--cell);transform:translateY(-50%);pointer-events:none;
+  border-top:2px solid var(--red);border-bottom:2px solid var(--red)}
+.payline::before,.payline::after{content:"";position:absolute;top:50%;width:0;height:0;border:9px solid transparent;transform:translateY(-50%)}
+.payline::before{left:-6px;border-left-color:var(--star)}
+.payline::after{right:-6px;border-right-color:var(--star)}
+.window.landed{box-shadow:0 0 0 3px var(--surface)}
+.window.pair{box-shadow:0 0 0 3px var(--star),0 0 22px var(--star)}
+.window.teasing{animation:tease 260ms ease-in-out infinite alternate}
+@keyframes tease{from{box-shadow:0 0 0 2px var(--red)}to{box-shadow:0 0 0 4px var(--red),0 0 26px var(--red)}}
+.machine.is-win .window{box-shadow:0 0 0 3px var(--star),0 0 28px var(--star);animation:win-pop 520ms var(--ease-out) backwards}
+.machine.is-win .window:nth-child(2){animation-delay:70ms}
+.machine.is-win .window:nth-child(3){animation-delay:140ms}
+@keyframes win-pop{40%{transform:scale(1.05)}100%{transform:none}}
+
+/* 拉桿：按下去會被拉下再彈回 */
+.lever-arm{position:relative;flex:0 0 40px;width:40px;height:190px;border:0;background:none;padding:0;cursor:pointer;
+  transform-origin:50% 88%;align-self:center}
+.lever-arm::before{content:"";position:absolute;left:50%;top:26px;bottom:18px;width:9px;transform:translateX(-50%);border-radius:5px;
+  background:linear-gradient(90deg,#8d857e,#efeae5 45%,#8d857e)}
+.lever-arm::after{content:"";position:absolute;left:50%;bottom:0;width:30px;height:26px;transform:translateX(-50%);border-radius:7px;background:var(--cabinet)}
+.knob{position:absolute;left:50%;top:0;width:38px;height:38px;margin-left:-19px;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#ff9c92,var(--red) 52%,var(--red-ink));box-shadow:0 6px 14px rgba(0,0,0,.3);
+  transition:transform 200ms var(--ease-out)}
+.lever-arm:disabled{cursor:default}
+.lever-arm:disabled .knob{filter:saturate(.35) brightness(.9)}
+@media (hover:hover) and (pointer:fine){.lever-arm:not(:disabled):hover .knob{transform:scale(1.12)}}
+.lever-arm:focus-visible{outline:3px solid var(--red);outline-offset:4px;border-radius:12px}
+
+/* 中獎：金幣和星星噴出來、橫幅像印章蓋下去 */
+.burst{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:3}
+.burst-coin,.burst-star{position:absolute;left:0;top:0}
+.burst-coin{width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;font-size:.9rem;
+  display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 4px 10px rgba(0,0,0,.25)}
+.burst-star{color:var(--star);font-size:1.9rem;line-height:1;text-shadow:0 0 10px var(--star)}
+.slot-result .cards{grid-template-columns:minmax(0,420px)}
+.win-in .slot-status.win{animation:stamp 560ms var(--ease-out) backwards}
+.win-in .cards{--rise:18px;animation:enter-rise 600ms var(--ease-out) 200ms backwards}
+@keyframes stamp{0%{opacity:0;transform:scale(1.4) rotate(-4deg)}55%{opacity:1;transform:scale(.97) rotate(1deg)}100%{transform:none}}
+
+@media (max-width:620px){
+  .machine{--cell:112px;gap:2px}
+  .cabinet{padding:6px 8px;border-radius:18px}
+  .reels-row{gap:6px}
+  .bulb{width:7px;height:7px}
+  .cell-name{font-size:.74rem;padding:16px 4px 5px}
+  .cell.idle span{font-size:2.6rem}
+  .lever-arm{flex-basis:28px;width:28px;height:130px}
+  .knob{width:28px;height:28px;margin-left:-14px}
+  .lever-arm::after{width:22px;height:18px}
+}
+
+/* ---- 減少動態效果：拿掉位移、旋轉、噴發、燈泡跑馬，只留淡入 ---- */
 @media (prefers-reduced-motion:reduce){
-  .enter{animation-name:enter-fade}
-  .card:hover,.tile:hover{transform:none}
-  .card:hover .card-photo img,.tile:hover .tile-photo img{transform:none}
+  .hero-title .line>span,.brand::before,.tile-in,.map-in .county,.win-in .slot-status.win,.machine.is-win .window{animation:fade-in 300ms ease backwards}
+  .enter,.win-in .cards,.map-in .legend{animation-name:fade-in}
+  .machine .bulb{animation:none!important}
+  .window.teasing{animation:none}
+  .card:hover,.tile:hover,.btn:hover,.chip:hover,.coin-opt:hover,.act:hover,.show-all:hover,.lever:hover{transform:none}
+  .card:hover .card-photo img,.tile:hover .tile-photo img,.card:hover .ribbon{transform:none}
 }

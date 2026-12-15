@@ -5,6 +5,18 @@ import Panel from "./components/Panel.jsx";
 import SlotMachine from "./components/SlotMachine.jsx";
 import Featured from "./components/Featured.jsx";
 import { Lede, Stats, FoodieSection } from "./components/Content.jsx";
+import { useCountUp } from "./motion.js";
+
+// 開頭大標：每行從遮罩後面滑上來，foodie 人數從 0 跑上去
+function HeroTitle({ count }) {
+  const n = useCountUp(count);
+  return (
+    <h1 className="hero-title" aria-label={`今天吃什麼？${count} 位 foodie 幫你挑好了`}>
+      <span className="line" aria-hidden="true"><span>今天吃什麼？</span></span>
+      <span className="line" aria-hidden="true"><span><span className="count" style={{ minWidth: `${String(count).length}ch` }}>{n}</span> 位 foodie 幫你挑好了</span></span>
+    </h1>
+  );
+}
 
 const HOME = { city: null, district: null, cat: "", price: "", sort: "" };
 
@@ -45,8 +57,8 @@ export default function App() {
     <>
       <header className="hero">
         <div className="wrap hero-inner">
-          <p className="brand enter enter-fade">台灣 Foodie 美食地圖</p>
-          <h1 className="enter enter-lead">今天吃什麼？<br />{m.foodies.length} 位 foodie 幫你挑好了</h1>
+          <p className="brand">台灣 Foodie 美食地圖</p>
+          <HeroTitle count={m.foodies.length} />
           <p className="hero-sub enter enter-sub">
             IG 美食帳號自費探店推薦的 {m.stats.total.toLocaleString()} 家店，分布在 {m.stats.cities} 個縣市。
             依地區、料理、人均和 Google 評分找店，或讓拉霸機替你決定。
@@ -61,7 +73,7 @@ export default function App() {
       <div className="wrap">
         <Featured onPick={pickShop} />
 
-        <section id="find" className="find enter enter-find" aria-label="依地區找店">
+        <section id="find" className="find" aria-label="依地區找店">
           <TaiwanMap regions={m.regions} cityCounts={cityCounts} selected={view.city} onSelect={selectCity} />
           <Panel ref={panelRef} meta={m} view={view}
             onHome={() => setView(HOME)} onCity={selectCity} onDistrict={selectDistrict} setFilter={setFilter} />

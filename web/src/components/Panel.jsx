@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useState } from "react";
 import { useApi, bandLabel } from "../api.js";
 import ShopCard from "./ShopCard.jsx";
+import { byGeo } from "../cityOrder.js";
 
 function Crumbs({ view, onHome, onCity }) {
   return (
@@ -36,7 +37,8 @@ function Home({ meta, onCity }) {
   }, [input]);
   const res = useApi("/shops", { q }, !q);
   const withData = new Set(meta.cities.map((c) => c.city));
-  const empty = meta.regions.filter((r) => !withData.has(r.name)).map((r) => r.name);
+  const empty = meta.regions.filter((r) => !withData.has(r.name)).map((r) => r.name).sort(byGeo());
+  const geoCities = [...meta.cities].sort(byGeo((c) => c.city));
 
   return (
     <>
@@ -61,7 +63,7 @@ function Home({ meta, onCity }) {
       )}
       <div className="group-label">有資料（{meta.cities.length}）</div>
       <div className="chips">
-        {meta.cities.map((c) => <Chip key={c.city} n={c.count} onClick={() => onCity(c.city)}>{c.city}</Chip>)}
+        {geoCities.map((c) => <Chip key={c.city} n={c.count} onClick={() => onCity(c.city)}>{c.city}</Chip>)}
       </div>
       {empty.length > 0 && (
         <>
