@@ -41,15 +41,15 @@ function Home({ meta, onCity }) {
   return (
     <>
       <h2>選一個縣市</h2>
-      <p className="sub">點地圖，或從下面選。數字是探店筆數。</p>
-      <input className="search" type="search" placeholder="搜店名、料理、區或 foodie…" aria-label="搜尋店家"
+      <p className="sub">點地圖上的縣市，或直接搜尋店名、料理、地區和 foodie 帳號。數字是推薦店家數。</p>
+      <input className="search" type="search" placeholder="搜尋店名、料理、地區或 @foodie" aria-label="搜尋店家"
         value={input} onChange={(e) => setInput(e.target.value)} />
       {q && (
         <div>
           <Status state={res} />
           {res.data && (
             <>
-              <p className="sub">{res.data.count} 筆結果</p>
+              <p className="sub">找到 {res.data.count} 家</p>
               {res.data.count > 0 && (
                 <div className="cards" style={{ marginBottom: 20 }}>
                   {res.data.shops.map((s) => <ShopCard key={s.id} shop={s} showPlace />)}
@@ -80,7 +80,7 @@ function City({ meta, city, onDistrict }) {
   return (
     <>
       <h2>{city}</h2>
-      <p className="sub">共 {total} 筆，分布在 {dists.length} 個區。點一個區看店家。</p>
+      <p className="sub">{total} 家推薦，分布在 {dists.length} 個區。選一個區看店家。</p>
       <div className="chips">
         {dists.map((d) => <Chip key={d.district} n={d.count} onClick={() => onDistrict(d.district)}>{d.district}</Chip>)}
       </div>
@@ -94,7 +94,7 @@ function District({ meta, view, setFilter }) {
     city: view.city, district: view.district, cat: view.cat, price: view.price, sort: view.sort, facets: 1,
   });
   const d = res.data;
-  if (!d) return <><h2>{view.city} · {view.district}</h2><Status state={res} /></>;
+  if (!d) return <><h2>{view.city} {view.district}</h2><Status state={res} /></>;
 
   const f = d.facets;
   const catCount = Object.fromEntries(f.categories.map((c) => [c.key, c.count]));
@@ -105,18 +105,18 @@ function District({ meta, view, setFilter }) {
 
   return (
     <>
-      <h2>{view.city} · {view.district}</h2>
-      <p className="sub">共 {f.total} 筆探店紀錄{filtered ? `，篩選後 ${d.count} 筆` : ""}</p>
+      <h2>{view.city} {view.district}</h2>
+      <p className="sub">{f.total} 家 foodie 推薦{filtered ? `，符合篩選 ${d.count} 家` : ""}</p>
       {f.total > 0 ? (
-        <>
-          <div className="group-label">料理篩選（本區數量）</div>
+        <div className="filters">
+          <div className="group-label">料理</div>
           <div className="chips">
             <Chip selected={!view.cat} n={catTotal} onClick={() => setFilter({ cat: "" })}>全部</Chip>
             {meta.categories.filter((c) => catCount[c]).map((c) => (
               <Chip key={c} selected={view.cat === c} n={catCount[c]} onClick={() => setFilter({ cat: c })}>{c}</Chip>
             ))}
           </div>
-          <div className="group-label">人均篩選（本區數量，依實際價格清單）</div>
+          <div className="group-label">人均</div>
           <div className="chips">
             <Chip selected={!view.price} n={priceTotal} onClick={() => setFilter({ price: "" })}>全部</Chip>
             {["1", "2", "3", "4"].filter((b) => priceCount[b]).map((b) => (
@@ -127,18 +127,18 @@ function District({ meta, view, setFilter }) {
             )}
           </div>
           <div className="group-label">排序</div>
-          <div className="chips" style={{ marginBottom: 18 }}>
+          <div className="chips">
             <Chip selected={!view.sort} onClick={() => setFilter({ sort: "" })}>預設</Chip>
-            <Chip selected={view.sort === "rating"} onClick={() => setFilter({ sort: "rating" })}>Google 星數高→低</Chip>
+            <Chip selected={view.sort === "rating"} onClick={() => setFilter({ sort: "rating" })}>Google 評分高到低</Chip>
           </div>
-        </>
+        </div>
       ) : (
         <p className="sub">此區尚無資料。</p>
       )}
       {d.count > 0 ? (
         <div className="cards">{d.shops.map((s) => <ShopCard key={s.id} shop={s} />)}</div>
       ) : (
-        f.total > 0 && <p className="sub">此區沒有符合篩選的店家，點「全部」看本區所有店家。</p>
+        f.total > 0 && <p className="sub">沒有符合篩選的店家。把料理或人均改回「全部」，就會看到本區所有店家。</p>
       )}
     </>
   );

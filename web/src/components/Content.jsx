@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 // 原網頁的說明文字（介紹、foodie 名單、篩選方法）
 export function Lede({ stats }) {
   return (
@@ -21,12 +23,16 @@ export function Stats({ stats }) {
   return <div className="stats">{items.map(([x], i) => <span className="stat" key={i}>{x}</span>)}</div>;
 }
 
+const FOODIE_PREVIEW = 15;
+
 export function FoodieSection({ foodies, extra = [] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? foodies : foodies.slice(0, FOODIE_PREVIEW);
   return (
-    <section className="info">
+    <section className="info" id="foodies">
       <h2>{foodies.length} 位 Foodie（依 IG 追蹤數排名，核實日期見各自備註）</h2>
       <div className="foodies">
-        {foodies.map((f) => (
+        {shown.map((f) => (
           <div className="foodie" key={f.handle}>
             <div className="rank">#{f.rank}</div>
             <div className="handle">{f.handle}</div>
@@ -35,6 +41,11 @@ export function FoodieSection({ foodies, extra = [] }) {
           </div>
         ))}
       </div>
+      {foodies.length > FOODIE_PREVIEW && (
+        <button type="button" className="show-all" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          {all ? `只顯示前 ${FOODIE_PREVIEW} 名` : `顯示全部 ${foodies.length} 位`}
+        </button>
+      )}
       {extra.length > 0 && (
         <>
           <h3 className="extra-title">另外 {extra.length} 位：由實際價格清單新增的店帶進來</h3>

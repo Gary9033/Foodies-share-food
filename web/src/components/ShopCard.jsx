@@ -2,105 +2,115 @@ import { useState } from "react";
 
 const ext = { target: "_blank", rel: "noopener" };
 
+// Google 星數：數字放大（像 Tabelog），星星用寬度表示小數
+export function Score({ shop: s }) {
+  if (!s.grating) return <span className="score none">{s.googleStatus || "尚無 Google 評分"}</span>;
+  return (
+    <span className="score" title={s.gChecked ? `Google Maps 查核 ${s.gChecked}` : undefined}>
+      <b>{s.grating.toFixed(1)}</b>
+      <span className="stars" aria-hidden="true"><span style={{ width: `${(s.grating / 5) * 100}%` }} /></span>
+      {s.gcount != null && <span className="cnt">{s.gcount.toLocaleString()} 則</span>}
+      {s.googleStatus && <span className="warn">{s.googleStatus}</span>}
+    </span>
+  );
+}
+
+// 人均：$ 符號表示分級（像 Google Maps），後面寫實際金額
+export function PriceLevel({ shop: s }) {
+  if (!s.avgPrice) return <span className="plevel none">人均未查到</span>;
+  return (
+    <span className="plevel" title={s.avgBasis || undefined}>
+      {s.avgBand && (
+        <span className="dollars" aria-hidden="true">
+          {"$".repeat(s.avgBand)}<i>{"$".repeat(4 - s.avgBand)}</i>
+        </span>
+      )}
+      人均 {s.avgPrice}
+    </span>
+  );
+}
+
 export default function ShopCard({ shop: s, showPlace }) {
   const [imgOk, setImgOk] = useState(true);
-
+  const note = s.note?.replace(/^[；;，,、\s]+/, "");
   const info = [
     ["地址", s.addr],
     ["營業", s.hours],
     ["代表", s.offerings],
     ["電話", s.phone],
   ].filter(([, v]) => v);
+  const hasMore = info.length || s.priceSources || s.priceNote || s.priceLinks.length || s.imgSrc || s.imgNote ||
+    s.gratingSrc || s.site || s.url2 || (!s.promo && s.promoChecked);
 
   return (
     <article className="card">
-      {s.img ? (
-        <div className="photo-wrap">
-          <span>{s.type || s.name}</span>
-          {imgOk && (
-            <img className="photo" src={s.img} alt={`${s.name} 店面或代表餐點照片`} loading="lazy"
-              onError={() => setImgOk(false)} />
-          )}
-        </div>
-      ) : (
-        <div className="photo-fallback">
-          {s.type || "美食"}
-          <br />
-          <span style={{ fontWeight: 400, fontSize: ".85rem" }}>照片見 Google Maps</span>
-        </div>
-      )}
+      <div className="card-photo">
+        {s.img && imgOk ? (
+          <img src={s.img} alt={`${s.name} 店面或代表餐點照片`} loading="lazy" onError={() => setImgOk(false)} />
+        ) : (
+          <div className="no-photo"><span>{s.type || s.category}</span><small>還沒有照片，可到 Google Maps 看</small></div>
+        )}
+        {s.foodies.length > 1 && <span className="ribbon">{s.foodies.length} 位 foodie 推薦</span>}
+      </div>
 
-      <div className="body">
-        <h3>
-          {s.name}
-          {s.foodies.length > 1 && <span className="badge">多人推薦</span>}
-          {s.grating ? (
-            <>
-              <span className="grating" title={s.gChecked ? `Google Maps 查核 ${s.gChecked}` : undefined}>
-                Google {s.grating.toFixed(1)} ★{s.gcount != null && `（${s.gcount.toLocaleString()} 則）`}
-              </span>
-              {s.googleStatus && <span className="grating miss">{s.googleStatus}</span>}
-            </>
-          ) : (
-            <span className="grating miss">{s.googleStatus || "Google 星數未查到"}</span>
-          )}
-          {s.avgPrice ? (
-            <span className="pband" title={s.avgBasis || undefined}>
-              人均 {s.avgPrice}{s.avgBasis && s.avgBasis !== "人均" ? `（${s.avgBasis}）` : ""}
-            </span>
-          ) : (
-            <span className="pband miss">人均未查到</span>
-          )}
-        </h3>
-
-        {s.type && <div className="type">{s.type}</div>}
+      <div className="card-body">
+        <div className="card-kicker">
+          <span className="cat">{s.category}</span>
+          {showPlace && <span>{s.city} {s.district}</span>}
+        </div>
+        <h3>{s.name}</h3>
+        <div className="card-scores">
+          <Score shop={s} />
+          <PriceLevel shop={s} />
+        </div>
+        {s.type && s.type !== s.dish && <div className="ctype">{s.type}</div>}
         {s.dishPrice ? (
-          <div className="price">
-            {s.dish ? `${s.dish} ` : "招牌菜 "}{s.dishPrice}
-            {s.priceStatus === "部分" && <span className="src">（部分查到）</span>}
-          </div>
+          <div className="dish">招牌 {s.dish || "菜色"}<b>{s.dishPrice}</b>{s.priceStatus === "部分" && <small>部分查到</small>}</div>
         ) : (
-          s.price && (
-            <div className="price">
-              {s.price}<span className="src">{s.priceSrc || "貼文菜單價"}</span>
-            </div>
-          )
+          s.price && <div className="dish">{s.price}<small>{s.priceSrc || "貼文菜單價"}</small></div>
         )}
-        {s.promo ? (
+        {s.promo && (
           <div className="promo">
-            ★ {s.promo}
-            {s.promoSrc && <a href={s.promoSrc} {...ext}>來源{s.promoWhen && `（${s.promoWhen}）`} ↗</a>}
-          </div>
-        ) : (
-          s.promoChecked && <div className="checked">五星／打卡送：{s.promoChecked}</div>
-        )}
-        {(s.priceSources || s.priceNote) && (
-          <div className="evidence">
-            {s.priceSources && <>價格來源：{s.priceSources}{s.priceChecked && `（查證 ${s.priceChecked}）`}</>}
-            {s.priceNote && <>{s.priceSources && "；"}{s.priceNote}</>}
+            {s.promo}
+            {s.promoSrc && <a href={s.promoSrc} {...ext}>來源{s.promoWhen && `（${s.promoWhen}）`}</a>}
           </div>
         )}
-        {s.note && <p className="note">{s.note}</p>}
-        {info.length > 0 && (
-          <ul className="info-list">
-            {info.map(([k, v]) => <li key={k}><b>{k}</b>{v}</li>)}
-          </ul>
-        )}
+        {note && <p className="note">{note}</p>}
 
-        <div className="meta">
-          <span>{showPlace && `${s.city} ${s.district} · `}{s.foodies.join("、")}</span>
-          {s.date && <span>{s.date}</span>}
-          {s.url && <a href={s.url} {...ext}>看原貼文 ↗</a>}
-          {s.url2 && <a href={s.url2} {...ext}>{s.url2Label || "另一篇貼文"} ↗</a>}
-          {s.gmaps && <a href={s.gmaps} {...ext}>Google Maps ↗</a>}
-          {s.gratingSrc && <a href={s.gratingSrc} {...ext}>星數來源 ↗</a>}
-          {s.priceLinks.map((u, i) => (
-            <a key={u} href={u} {...ext}>價格來源{s.priceLinks.length > 1 ? ` ${i + 1}` : ""} ↗</a>
-          ))}
-          {s.site && <a href={s.site} {...ext}>店家頁面 ↗</a>}
-          {s.imgSrc && <a href={s.imgSrc} {...ext}>圖片來源 ↗</a>}
-          {s.imgNote && <span>{s.imgNote}</span>}
+        <div className="by">
+          {s.foodies.map((h) => <span key={h} className="handle">{h}</span>)}
+          {s.date && <span className="date">{s.date}</span>}
         </div>
+        <div className="actions">
+          {s.url && <a className="act" href={s.url} {...ext}>看原貼文</a>}
+          {s.gmaps && <a className="act" href={s.gmaps} {...ext}>Google Maps</a>}
+        </div>
+
+        {hasMore ? (
+          <details className="more">
+            <summary>價格來源與店家資訊</summary>
+            {info.length > 0 && (
+              <ul className="info-list">{info.map(([k, v]) => <li key={k}><b>{k}</b>{v}</li>)}</ul>
+            )}
+            {(s.priceSources || s.priceNote) && (
+              <p className="evidence">
+                {s.priceSources && <>價格來源：{s.priceSources}{s.priceChecked && `（查證 ${s.priceChecked}）`}</>}
+                {s.priceNote && <>{s.priceSources && "；"}{s.priceNote}</>}
+              </p>
+            )}
+            {!s.promo && s.promoChecked && <p className="evidence">五星／打卡送：{s.promoChecked}</p>}
+            {s.imgNote && <p className="evidence">{s.imgNote}</p>}
+            <div className="more-links">
+              {s.url2 && <a href={s.url2} {...ext}>{s.url2Label || "另一篇貼文"}</a>}
+              {s.priceLinks.map((u, i) => (
+                <a key={u} href={u} {...ext}>價格來源{s.priceLinks.length > 1 ? ` ${i + 1}` : ""}</a>
+              ))}
+              {s.gratingSrc && <a href={s.gratingSrc} {...ext}>星數來源</a>}
+              {s.site && <a href={s.site} {...ext}>店家頁面</a>}
+              {s.imgSrc && <a href={s.imgSrc} {...ext}>圖片來源</a>}
+            </div>
+          </details>
+        ) : null}
       </div>
     </article>
   );

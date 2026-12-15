@@ -1,21 +1,26 @@
+// 縣市依店家數上色（對數色階，店越多紅越深）；選到的縣市加粗外框
 export default function TaiwanMap({ regions, cityCounts, selected, onSelect }) {
   const shapes = regions.filter((r) => r.path);
+  const max = Math.max(1, ...Object.values(cityCounts));
+  const level = (n) => (n ? Math.max(1, Math.ceil((Math.log(n + 1) / Math.log(max + 1)) * 5)) : 0);
+
   return (
     <div className="mapbox">
-      <svg viewBox="0 0 420 580" role="group" aria-label="台灣縣市地圖，可點選有資料的縣市">
+      <svg viewBox="0 0 420 580" role="group" aria-label="台灣縣市地圖，顏色越深店越多，可點選有資料的縣市">
         {shapes.map((r) => {
           const n = cityCounts[r.name];
-          const cls = "county " + (n ? "has" : "empty") + (selected === r.name ? " sel" : "");
+          const cls = `county l${level(n)}` + (n ? " has" : "") + (selected === r.name ? " sel" : "");
           return (
             <path key={r.name} d={r.path} className={cls}
               tabIndex={n ? 0 : undefined}
               onClick={n ? () => onSelect(r.name) : undefined}
               onKeyDown={n ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(r.name); } } : undefined}>
-              <title>{r.name + (n ? `（${n} 筆）` : "（尚無資料）")}</title>
+              <title>{r.name + (n ? `（${n} 家）` : "（尚無資料）")}</title>
             </path>
           );
         })}
-        {/* 標籤畫在所有縣市之後，才不會被蓋住 */}
+        {/* 選到的縣市最後再畫一次外框，才不會被鄰居蓋住 */}
+        {shapes.filter((r) => r.name === selected).map((r) => <path key="sel" d={r.path} className="sel-outline" />)}
         {shapes.map((r) => (
           <text key={r.name} x={r.x} y={r.y}
             className={"clabel" + (cityCounts[r.name] ? "" : " empty") + (selected === r.name ? " sel" : "")}>
@@ -23,10 +28,11 @@ export default function TaiwanMap({ regions, cityCounts, selected, onSelect }) {
           </text>
         ))}
       </svg>
-      <div className="legend">
-        <span><span className="sw" style={{ background: "var(--land)" }} />有探店資料</span>
-        <span><span className="sw" style={{ background: "var(--sel-fill)", boxShadow: "inset 0 0 0 1.5px var(--accent)" }} />已選縣市</span>
-        <span><span className="sw" style={{ background: "var(--land-empty)" }} />尚無資料</span>
+      <div className="legend" aria-hidden="true">
+        <span>店少</span>
+        {[1, 2, 3, 4, 5].map((l) => <i key={l} className={`sw l${l}`} />)}
+        <span>店多</span>
+        <i className="sw l0" /><span>尚無資料</span>
       </div>
     </div>
   );

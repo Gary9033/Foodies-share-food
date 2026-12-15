@@ -98,7 +98,7 @@ export default function SlotMachine({ meta }) {
   }
 
   return (
-    <section className="slotbox" aria-label="拉霸機：今天吃什麼">
+    <section id="slot" className="slotbox" aria-label="拉霸機：今天吃什麼">
       <h2>拉霸機：今天吃什麼？</h2>
       <p className="sub">先投幣選條件（縣市／區、料理、人均、星數），再拉霸：<b>三個轉輪最後一定停在同一家，中獎必中</b>，轉出今天推薦吃的那家。</p>
       <div className="coins">
