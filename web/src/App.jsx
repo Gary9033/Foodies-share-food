@@ -45,13 +45,13 @@ export default function App() {
     <>
       <header className="hero">
         <div className="wrap hero-inner">
-          <p className="brand">台灣 Foodie 美食地圖</p>
-          <h1>今天吃什麼？<br />{m.foodies.length} 位 foodie 幫你挑好了</h1>
-          <p className="hero-sub">
+          <p className="brand enter enter-fade">台灣 Foodie 美食地圖</p>
+          <h1 className="enter enter-lead">今天吃什麼？<br />{m.foodies.length} 位 foodie 幫你挑好了</h1>
+          <p className="hero-sub enter enter-sub">
             IG 美食帳號自費探店推薦的 {m.stats.total.toLocaleString()} 家店，分布在 {m.stats.cities} 個縣市。
             依地區、料理、人均和 Google 評分找店，或讓拉霸機替你決定。
           </p>
-          <nav className="hero-actions" aria-label="快速前往">
+          <nav className="hero-actions enter enter-cta" aria-label="快速前往">
             <a className="btn" href="#find">用地圖找店</a>
             <a className="btn ghost" href="#slot">拉霸決定</a>
           </nav>
@@ -61,7 +61,7 @@ export default function App() {
       <div className="wrap">
         <Featured onPick={pickShop} />
 
-        <section id="find" className="find" aria-label="依地區找店">
+        <section id="find" className="find enter enter-find" aria-label="依地區找店">
           <TaiwanMap regions={m.regions} cityCounts={cityCounts} selected={view.city} onSelect={selectCity} />
           <Panel ref={panelRef} meta={m} view={view}
             onHome={() => setView(HOME)} onCity={selectCity} onDistrict={selectDistrict} setFilter={setFilter} />

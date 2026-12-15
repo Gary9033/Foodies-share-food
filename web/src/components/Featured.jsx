@@ -11,7 +11,7 @@ export default function Featured({ onPick }) {
   if (!list.length) return null;
 
   return (
-    <section className="featured" aria-labelledby="featured-title">
+    <section className="featured enter enter-featured" aria-labelledby="featured-title">
       <div className="featured-head">
         <h2 id="featured-title">評論最多的高分店</h2>
         <p>Google 4.5 以上、評論數最多的 12 家，點一下看同區其他推薦</p>
@@ -19,7 +19,7 @@ export default function Featured({ onPick }) {
       <div className="strip">
         {list.map((s) => (
           <button key={s.id} type="button" className="tile" onClick={() => onPick(s)}>
-            <img src={s.img} alt="" loading="lazy" />
+            <span className="tile-photo"><img src={s.img} alt="" loading="lazy" /></span>
             <span className="tile-body">
               <span className="tile-name">{s.name}</span>
               <span className="tile-place">{s.city} {s.district}　{s.category}</span>
