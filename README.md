@@ -80,7 +80,7 @@ docker compose up -d
 | Deploy command | `npx wrangler deploy`（預設值） | 不需要 |
 | Build output directory | 不需要（寫在 `wrangler.jsonc`） | `dist` |
 
-之後每次 push 都會自動重新部署。`build:static` 會先套用 repo 裡的價格清單 Excel，所以只改 Excel 的話，commit 並 push 就會更新網站，不用重新上傳 Release。Node 版本由 `.node-version` 指定。
+之後每次 push 都會自動重新部署。`build` 和 `build:static` 都會先套用 repo 裡的價格清單 Excel，所以只改 Excel 的話，commit 並 push 就會更新網站，不用重新上傳 Release。Node 版本由 `.node-version` 指定。
 
 **從自己電腦部署**：
 
