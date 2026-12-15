@@ -37,7 +37,7 @@ export default function ShopCard({ shop: s, showPlace }) {
           {s.grating ? (
             <>
               <span className="grating" title={s.gChecked ? `Google Maps 查核 ${s.gChecked}` : undefined}>
-                Google {s.grating.toFixed(1)} ★（{s.gcount.toLocaleString()} 則）
+                Google {s.grating.toFixed(1)} ★{s.gcount != null && `（${s.gcount.toLocaleString()} 則）`}
               </span>
               {s.googleStatus && <span className="grating miss">{s.googleStatus}</span>}
             </>
@@ -69,7 +69,7 @@ export default function ShopCard({ shop: s, showPlace }) {
         {s.promo ? (
           <div className="promo">
             ★ {s.promo}
-            <a href={s.promoSrc} {...ext}>來源（{s.promoWhen}）↗</a>
+            {s.promoSrc && <a href={s.promoSrc} {...ext}>來源{s.promoWhen && `（${s.promoWhen}）`} ↗</a>}
           </div>
         ) : (
           s.promoChecked && <div className="checked">五星／打卡送：{s.promoChecked}</div>
@@ -89,10 +89,10 @@ export default function ShopCard({ shop: s, showPlace }) {
 
         <div className="meta">
           <span>{showPlace && `${s.city} ${s.district} · `}{s.foodies.join("、")}</span>
-          <span>{s.date}</span>
-          <a href={s.url} {...ext}>看原貼文 ↗</a>
+          {s.date && <span>{s.date}</span>}
+          {s.url && <a href={s.url} {...ext}>看原貼文 ↗</a>}
           {s.url2 && <a href={s.url2} {...ext}>{s.url2Label || "另一篇貼文"} ↗</a>}
-          <a href={s.gmaps} {...ext}>Google Maps ↗</a>
+          {s.gmaps && <a href={s.gmaps} {...ext}>Google Maps ↗</a>}
           {s.gratingSrc && <a href={s.gratingSrc} {...ext}>星數來源 ↗</a>}
           {s.priceLinks.map((u, i) => (
             <a key={u} href={u} {...ext}>價格來源{s.priceLinks.length > 1 ? ` ${i + 1}` : ""} ↗</a>

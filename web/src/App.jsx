@@ -28,7 +28,7 @@ export default function App() {
     <div className="wrap">
       <header>
         <h1>台灣 Foodie 美食地圖<span className="dot">。</span></h1>
-        <Lede />
+        <Lede stats={m.stats} />
         <Stats stats={m.stats} />
       </header>
 

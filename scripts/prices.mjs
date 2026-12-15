@@ -3,13 +3,16 @@
 //   npm run prices                    讀專案根目錄最新的 *價格清單*.xlsx
 //   npm run prices -- <檔案.xlsx>      指定檔案
 //
-// npm run import 重建資料庫後也會自動套用。以「縣市＋區＋店名」對到店家。
+// npm run import 重建資料庫後也會自動套用。以「縣市＋區＋店名」對到店家；
+// Excel 有、原資料沒有的店會新增成店家（標記 from_excel=1，沒有照片與 Google 地圖資料）。
+// 每次執行都會先刪掉上次從 Excel 新增的店再重建，所以可以重複執行。
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { ROOT, DB_PATH } from "../server/paths.js";
+import { categoryOf } from "../server/categories.js";
 
 // 人均分級（和原本 $～$$$$ 的級距相同）
 export const AVG_BANDS = [200, 600, 1500];
@@ -65,7 +68,7 @@ function readFirstSheet(file) {
       const col = /r="([A-Z]+)\d+"/.exec(attrs)[1].split("").reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
       const t = /t="(\w+)"/.exec(attrs)?.[1];
       const v = /<v>([\s\S]*?)<\/v>/.exec(inner || "")?.[1];
-      row[col] = t === "inlineStr" ? texts(inner) : t === "s" ? shared[Number(v)] : v != null ? unxml(v) : null;
+      row[col] = t === "inlineStr" ? texts(inner || "") :t === "s" ? shared[Number(v)] : v != null ? unxml(v) : null;
     }
     rows.push(Array.from(row, (x) => (x === undefined || x === "" ? null : x)));
   }
@@ -86,6 +89,7 @@ const COLUMNS = {
   price_checked: "TEXT",
   price_status: "TEXT",    // 完整／部分／查無
   price_note: "TEXT",
+  from_excel: "INTEGER",   // 1 = 由價格清單新增的店
 };
 
 const missing = (x) => x == null || x === "查無";
@@ -117,19 +121,38 @@ export function applyPrices(db, file) {
   }
   db.exec("CREATE INDEX IF NOT EXISTS shops_avg_band ON shops(avg_band)");
 
+  // 先移除上次從 Excel 新增的店，下面再依目前的 Excel 重建
+  db.exec("BEGIN");
+  db.exec("DELETE FROM shop_foodies WHERE shop_id IN (SELECT id FROM shops WHERE from_excel = 1)");
+  db.exec("DELETE FROM shops WHERE from_excel = 1");
+  db.exec("COMMIT");
+
   const ids = new Map(db.prepare("SELECT id, city, district, name FROM shops").all()
     .map((r) => [`${r.city}|${r.district}|${r.name}`, r.id]));
-  const upd = db.prepare(`UPDATE shops SET ${Object.keys(COLUMNS).map((c) => `${c} = ?`).join(", ")} WHERE id = ?`);
+  const PRICE_COLS = Object.keys(COLUMNS).filter((c) => c !== "from_excel");
+  const upd = db.prepare(`UPDATE shops SET ${PRICE_COLS.map((c) => `${c} = ?`).join(", ")} WHERE id = ?`);
+  const ins = db.prepare(`INSERT INTO shops (id, city, district, name, type, note, category, url, gmaps, grating, gcount,
+    promo, search_text, from_excel) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)`);
+  const insSF = db.prepare("INSERT OR IGNORE INTO shop_foodies VALUES (?,?,?)");
+  const opt = (n) => header.indexOf(n); // 選用欄位，沒有就是 -1
+  const O = { 料理: opt("料理"), foodie: opt("foodie來源"), 星數: opt("Google星數"), 評論數: opt("Google評論數"), 五星: opt("五星/打卡送") };
+  let nextId = (db.prepare("SELECT MAX(id) m FROM shops").get().m || 0) + 1;
+  const added = [];
   const unmatched = [];
   const seen = new Set();
 
   db.exec("BEGIN");
-  db.exec(`UPDATE shops SET ${Object.keys(COLUMNS).map((c) => `${c} = NULL`).join(", ")}`);
+  db.exec(`UPDATE shops SET ${PRICE_COLS.map((c) => `${c} = NULL`).join(", ")}`);
   for (const r of rows) {
     const get = (n) => (missing(r[C[n]]) ? null : String(r[C[n]]).trim());
     if (!r[C.店名]) continue;
-    const id = ids.get(`${r[C.縣市]}|${r[C.區]}|${r[C.店名]}`);
-    if (!id) { unmatched.push(`${r[C.縣市]} ${r[C.區]} ${r[C.店名]}`); continue; }
+    let id = ids.get(`${r[C.縣市]}|${r[C.區]}|${r[C.店名]}`);
+    if (!id) {
+      if (!r[C.縣市]) { unmatched.push(`（缺縣市） ${r[C.店名]}`); continue; }
+      id = addShop(r);
+      ids.set(`${r[C.縣市]}|${r[C.區]}|${r[C.店名]}`, id);
+      added.push(id);
+    }
     seen.add(id);
     const [lo, hi] = parseRange(r[C.人均]);
     upd.run(
@@ -140,9 +163,33 @@ export function applyPrices(db, file) {
   }
   db.exec("COMMIT");
 
+  // Excel 有、原資料沒有的店：用 Excel 的欄位建一筆店家
+  function addShop(r) {
+    const cell = (i) => (i == null || i < 0 || missing(r[i]) ? null : String(r[i]).trim());
+    const id = nextId++;
+    const name = String(r[C.店名]).trim();
+    const city = String(r[C.縣市]).trim();
+    const district = cell(C.區) || "其他";
+    const type = cell(O.料理);
+    const rawNote = cell(C.備註) || "";
+    const post = /\s*貼文[:：]\s*(https?:\/\/\S+)/.exec(rawNote);
+    const note = (post ? rawNote.replace(post[0], "") : rawNote).trim() || null;
+    const handles = (cell(O.foodie) || "").split(/[\s,、，]+/).filter((h) => h.startsWith("@"));
+    const num = (x) => (x == null || isNaN(Number(x)) ? null : Number(x));
+    const search = [name, type, note, city, district, cell(C.招牌菜), ...handles].filter(Boolean).join("").toLowerCase();
+    // 沒有 Google 地點資料，先給一個用店名＋地區搜尋的 Google Maps 連結
+    const gmaps = "https://www.google.com/maps/search/?api=1&query=" +
+      encodeURIComponent([name, city, district === "其他" ? "" : district].join(" ").trim());
+    ins.run(id, city, district, name, type, note, categoryOf(name, type), post?.[1] || null, gmaps,
+      num(cell(O.星數)), num(cell(O.評論數)), cell(O.五星), search);
+    handles.forEach((h, pos) => insSF.run(id, h, pos));
+    return id;
+  }
+
   const n = (sql) => db.prepare(sql).get().n;
   console.log(`價格清單：${path.basename(file)}`);
-  console.log(`  對到 ${seen.size}／${ids.size} 家；有招牌菜價格 ${n("SELECT COUNT(*) n FROM shops WHERE dish_price IS NOT NULL")}、` +
+  if (added.length) console.log(`  新增 ${added.length} 家（Excel 有、原資料沒有；沒有照片與 Google 地圖資料）`);
+  console.log(`  共 ${n("SELECT COUNT(*) n FROM shops")} 家；有招牌菜價格 ${n("SELECT COUNT(*) n FROM shops WHERE dish_price IS NOT NULL")}、` +
     `有人均 ${n("SELECT COUNT(*) n FROM shops WHERE avg_band IS NOT NULL")}`);
   if (unmatched.length) console.warn(`  ⚠ ${unmatched.length} 筆對不到店家：\n    ${unmatched.join("\n    ")}`);
 }

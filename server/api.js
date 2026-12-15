@@ -72,6 +72,9 @@ export function buildMeta(db) {
       SUM(dish_price IS NOT NULL) AS withDishPrice,
       SUM(promo IS NOT NULL)      AS withPromo
     FROM shops`).get();
+  // 由實際價格清單（Excel）新增的店；舊資料庫沒有 from_excel 欄位時算 0
+  const hasFromExcel = db.prepare("PRAGMA table_info(shops)").all().some((c) => c.name === "from_excel");
+  counts.fromExcel = hasFromExcel ? db.prepare("SELECT COUNT(*) n FROM shops WHERE from_excel = 1").get().n : 0;
   return {
     stats: { total, cities: cities.length, ...counts },
     cities,

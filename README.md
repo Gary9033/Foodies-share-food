@@ -1,6 +1,6 @@
 <h1 align="center">台灣 Foodie 美食地圖</h1>
 
-<p align="center">56 位美食 foodie 推薦的 1,423 家店，用地圖挑縣市、用拉霸機決定今天吃什麼。</p>
+<p align="center">美食 foodie 推薦的 1,566 家店，用地圖挑縣市、用拉霸機決定今天吃什麼。</p>
 
 <p align="center">
   <a href="https://foodies-share-food.a34434258.workers.dev">
@@ -16,7 +16,7 @@
 <a href="https://foodies-share-food.a34434258.workers.dev">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/map-dark.svg">
-    <img src="docs/map-light.svg" alt="各縣市推薦店家數：台中市 346 家最多，其次台北市 290、高雄市 224、桃園市 166、台南市 116、新北市 99。點圖片打開美食地圖">
+    <img src="docs/map-light.svg" alt="各縣市推薦店家數：台中市 360 家最多，其次台北市 311、高雄市 240、桃園市 171、台南市 135、新北市 108。點圖片打開美食地圖">
   </picture>
 </a>
 
@@ -80,7 +80,7 @@ docker compose up -d
 | Deploy command | `npx wrangler deploy`（預設值） | 不需要 |
 | Build output directory | 不需要（寫在 `wrangler.jsonc`） | `dist` |
 
-之後每次 push 都會自動重新部署。Node 版本由 `.node-version` 指定。
+之後每次 push 都會自動重新部署。`build:static` 會先套用 repo 裡的價格清單 Excel，所以只改 Excel 的話，commit 並 push 就會更新網站，不用重新上傳 Release。Node 版本由 `.node-version` 指定。
 
 **從自己電腦部署**：
 
@@ -122,7 +122,7 @@ npx wrangler deploy
 
 ```bash
 npm run dev      # http://localhost:3000，改前端會即時更新
-npm run prices   # 讀根目錄最新的「*價格清單*.xlsx」，更新店家的實際價格
+npm run prices   # 讀根目錄最新的「*價格清單*.xlsx」：更新實際價格，清單裡的新店也會加進來
 ```
 
 | 資料夾 | 內容 |
@@ -137,7 +137,7 @@ npm run prices   # 讀根目錄最新的「*價格清單*.xlsx」，更新店家
 
 | 表 | 內容 |
 |---|---|
-| `shops` | 1,423 家店：縣市、區、店名、類型、料理分類 `category`、Google 星數、五星活動、照片檔名、實際價格（招牌菜 `dish`/`dish_price`、人均 `avg_price`、分級 `avg_band`、來源…） |
+| `shops` | 1,566 家店（其中 143 家由價格清單新增，`from_excel = 1`，沒有照片）：縣市、區、店名、類型、料理分類 `category`、Google 星數、五星活動、照片檔名、實際價格（招牌菜 `dish`/`dish_price`、人均 `avg_price`、分級 `avg_band`、來源…） |
 | `foodies` | 56 位 foodie：handle、排名、追蹤數、備註 |
 | `shop_foodies` | 店家 ↔ 推薦的 foodie（多對多） |
 | `regions` | 縣市地圖 SVG 路徑與標籤位置（`path` 為 NULL 的是尚無資料的離島） |
