@@ -24,7 +24,7 @@ export function Stats({ stats }) {
 export function FoodieSection({ foodies, extra = [] }) {
   return (
     <section className="info">
-      <h2>{foodies.length} 位 Foodie（2026-12-13 IG 追蹤數核實，10 萬以上全加入）</h2>
+      <h2>{foodies.length} 位 Foodie（依 IG 追蹤數排名，追蹤數為 2026-12-13 核實值）</h2>
       <div className="foodies">
         {foodies.map((f) => (
           <div className="foodie" key={f.handle}>

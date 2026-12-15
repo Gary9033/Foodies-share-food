@@ -20,7 +20,10 @@ export const AVG_BANDS = [200, 600, 1500];
 export function findPriceFile(dir = ROOT) {
   const files = fs.readdirSync(dir).filter((f) => /價格清單.*\.xlsx$/i.test(f) && !f.startsWith("~$"));
   if (!files.length) return null;
-  files.sort((a, b) => fs.statSync(path.join(dir, b)).mtimeMs - fs.statSync(path.join(dir, a)).mtimeMs);
+  // 依檔名裡的日期挑最新的（git clone 後檔案修改時間不可靠），沒有日期才看修改時間
+  const date = (f) => /(\d{4}-\d{2}-\d{2})/.exec(f)?.[1] || "";
+  const mtime = (f) => fs.statSync(path.join(dir, f)).mtimeMs;
+  files.sort((a, b) => date(b).localeCompare(date(a)) || mtime(b) - mtime(a));
   return path.join(dir, files[0]);
 }
 
@@ -53,14 +56,26 @@ const unxml = (s) => s
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 const texts = (xml) => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => unxml(m[1])).join("");
 
-// 回傳第一張工作表的列（陣列的陣列，空格為 null）
-function readFirstSheet(file) {
+// 回傳工作表的列（陣列的陣列，空格為 null）；name 省略時讀第一張，找不到指定名稱回傳 null
+function readSheet(file, name) {
   const zip = readZip(fs.readFileSync(file));
+  let sheetPath = "xl/worksheets/sheet1.xml";
+  if (name) {
+    const wb = zip.get("xl/workbook.xml")();
+    const rid = [...wb.matchAll(/<sheet\s[^>]*>/g)].map((m) => m[0])
+      .find((t) => unxml(/name="([^"]*)"/.exec(t)?.[1] || "") === name)?.match(/r:id="([^"]+)"/)?.[1];
+    if (!rid) return null;
+    const rels = zip.get("xl/_rels/workbook.xml.rels")();
+    const target = [...rels.matchAll(/<Relationship\s[^>]*>/g)].map((m) => m[0])
+      .find((t) => t.includes(`Id="${rid}"`))?.match(/Target="([^"]+)"/)?.[1];
+    if (!target) return null;
+    sheetPath = target.startsWith("/") ? target.slice(1) : "xl/" + target;
+  }
   const shared = zip.has("xl/sharedStrings.xml")
     ? [...zip.get("xl/sharedStrings.xml")().matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => texts(m[1]))
     : [];
-  const sheet = zip.get("xl/worksheets/sheet1.xml");
-  if (!sheet) throw new Error("xlsx 裡找不到第一張工作表");
+  const sheet = zip.get(sheetPath);
+  if (!sheet) throw new Error(`xlsx 裡找不到工作表 ${sheetPath}`);
   const rows = [];
   for (const [, rowXml] of sheet().matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) {
     const row = [];
@@ -106,7 +121,7 @@ function bandOf(lo, hi) {
 }
 
 export function applyPrices(db, file) {
-  const [header, ...rows] = readFirstSheet(file);
+  const [header, ...rows] = readSheet(file);
   const col = (name) => {
     const i = header.indexOf(name);
     if (i < 0) throw new Error(`價格清單缺少「${name}」欄`);
@@ -186,12 +201,36 @@ export function applyPrices(db, file) {
     return id;
   }
 
+  const foodieCount = applyFoodies(db, file);
+
   const n = (sql) => db.prepare(sql).get().n;
   console.log(`價格清單：${path.basename(file)}`);
+  if (foodieCount) console.log(`  foodie名單：${foodieCount} 位（依追蹤數排名）`);
   if (added.length) console.log(`  新增 ${added.length} 家（Excel 有、原資料沒有；沒有照片與 Google 地圖資料）`);
   console.log(`  共 ${n("SELECT COUNT(*) n FROM shops")} 家；有招牌菜價格 ${n("SELECT COUNT(*) n FROM shops WHERE dish_price IS NOT NULL")}、` +
     `有人均 ${n("SELECT COUNT(*) n FROM shops WHERE avg_band IS NOT NULL")}`);
   if (unmatched.length) console.warn(`  ⚠ ${unmatched.length} 筆對不到店家：\n    ${unmatched.join("\n    ")}`);
+}
+
+// 「foodie名單」工作表（帳號、追蹤數、備註）：有的話整份取代 foodies 表，依追蹤數排名
+function applyFoodies(db, file) {
+  const sheet = readSheet(file, "foodie名單");
+  if (!sheet) return 0;
+  const [header, ...rows] = sheet;
+  const idx = (n) => { const i = header.indexOf(n); if (i < 0) throw new Error(`foodie名單缺少「${n}」欄`); return i; };
+  const [H, F, N] = [idx("帳號"), idx("追蹤數"), header.indexOf("備註")];
+  const list = rows
+    .filter((r) => r[H] && String(r[H]).trim().startsWith("@"))
+    .map((r) => ({ handle: String(r[H]).trim(), fans: Number(String(r[F] ?? "").replace(/,/g, "")) || 0, note: N >= 0 ? r[N] : null }))
+    .sort((a, b) => b.fans - a.fans);
+  const dup = list.find((f, i) => list.findIndex((g) => g.handle === f.handle) !== i);
+  if (dup) throw new Error(`foodie名單裡 ${dup.handle} 重複`);
+  db.exec("BEGIN");
+  db.exec("DELETE FROM foodies");
+  const ins = db.prepare("INSERT INTO foodies VALUES (?,?,?,?)");
+  list.forEach((f, i) => ins.run(f.handle, i + 1, f.fans, f.note ?? null));
+  db.exec("COMMIT");
+  return list.length;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
