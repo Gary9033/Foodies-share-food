@@ -6,6 +6,7 @@
 // npm run import 重建資料庫後也會自動套用。以「縣市＋區＋店名」對到店家；
 // Excel 有、原資料沒有的店會新增成店家（標記 from_excel=1，沒有照片與 Google 地圖資料）。
 // 每次執行都會先刪掉上次從 Excel 新增的店再重建，所以可以重複執行。
+// 原資料有、Excel 已拿掉的店（重複合併、排除）會從資料庫移除；要還原請跑 npm run fetch-data -- --force。
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -110,7 +111,8 @@ const COLUMNS = {
 const missing = (x) => x == null || x === "查無";
 function parseRange(s) {
   if (missing(s)) return [null, null];
-  const nums = String(s).match(/\d[\d,]*/g)?.map((n) => Number(n.replace(/,/g, ""))) || [];
+  // 先去掉「+10%」這類服務費，免得 10 被當成金額
+  const nums = String(s).replace(/\d+(\.\d+)?\s*%/g, "").match(/\d[\d,]*/g)?.map((n) => Number(n.replace(/,/g, ""))) || [];
   return nums.length ? [nums[0], nums[nums.length - 1]] : [null, null];
 }
 function bandOf(lo, hi) {
@@ -155,6 +157,8 @@ export function applyPrices(db, file) {
   const added = [];
   const unmatched = [];
   const seen = new Set();
+  const handlesOf = (r) => (O.foodie < 0 || missing(r[O.foodie]) ? [] : String(r[O.foodie]).split(/[\s,、，]+/).filter((h) => h.startsWith("@")));
+  const removed = dropMissing();
 
   db.exec("BEGIN");
   db.exec(`UPDATE shops SET ${PRICE_COLS.map((c) => `${c} = NULL`).join(", ")}`);
@@ -167,6 +171,8 @@ export function applyPrices(db, file) {
       id = addShop(r);
       ids.set(`${r[C.縣市]}|${r[C.區]}|${r[C.店名]}`, id);
       added.push(id);
+    } else if (!seen.has(id)) {
+      syncFoodies(id, handlesOf(r));
     }
     seen.add(id);
     const [lo, hi] = parseRange(r[C.人均]);
@@ -177,6 +183,45 @@ export function applyPrices(db, file) {
     );
   }
   db.exec("COMMIT");
+
+  // 原資料有、Excel 沒有的店：只是加註別名（「A」→「A（B）」）就改名保留照片，其餘移除
+  function dropMissing() {
+    const keyOf = (r) => `${r[C.縣市]}|${r[C.區]}|${r[C.店名]}`;
+    const inExcel = new Set(rows.filter((r) => r[C.店名]).map(keyOf));
+    const gone = [...ids].filter(([k]) => !inExcel.has(k));
+    if (gone.length > ids.size * 0.1) {
+      console.warn(`  ⚠ 清單少了 ${gone.length} 家原有的店，超過一成，可能不是完整清單，這次不移除任何店`);
+      return [];
+    }
+    const out = [];
+    db.exec("BEGIN");
+    for (const [k, id] of gone) {
+      const alias = [...inExcel].filter((x) => x.startsWith(k + "（") && !ids.has(x));
+      ids.delete(k);
+      if (alias.length === 1) {
+        const name = alias[0].split("|").slice(2).join("|");
+        db.prepare("UPDATE shops SET name = ?, search_text = search_text || ? WHERE id = ?").run(name, name.toLowerCase(), id);
+        ids.set(alias[0], id);
+        continue;
+      }
+      db.prepare("DELETE FROM shop_foodies WHERE shop_id = ?").run(id);
+      db.prepare("DELETE FROM shops WHERE id = ?").run(id);
+      out.push(k.replaceAll("|", " "));
+    }
+    db.exec("COMMIT");
+    return out;
+  }
+
+  // 既有店家的推薦 foodie 以 Excel 為準（合併店家後會多人推薦）
+  function syncFoodies(id, handles) {
+    if (!handles.length) return;
+    const old = db.prepare("SELECT handle FROM shop_foodies WHERE shop_id = ?").all(id).map((x) => x.handle);
+    const fresh = handles.filter((h) => !old.includes(h));
+    if (!fresh.length && old.every((h) => handles.includes(h))) return;
+    db.prepare("DELETE FROM shop_foodies WHERE shop_id = ?").run(id);
+    handles.forEach((h, pos) => insSF.run(id, h, pos));
+    if (fresh.length) db.prepare("UPDATE shops SET search_text = search_text || ? WHERE id = ?").run(fresh.join("").toLowerCase(), id);
+  }
 
   // Excel 有、原資料沒有的店：用 Excel 的欄位建一筆店家
   function addShop(r) {
@@ -189,7 +234,7 @@ export function applyPrices(db, file) {
     const rawNote = cell(C.備註) || "";
     const post = /\s*貼文[:：]\s*(https?:\/\/\S+)/.exec(rawNote);
     const note = (post ? rawNote.replace(post[0], "") : rawNote).trim() || null;
-    const handles = (cell(O.foodie) || "").split(/[\s,、，]+/).filter((h) => h.startsWith("@"));
+    const handles = handlesOf(r);
     const num = (x) => (x == null || isNaN(Number(x)) ? null : Number(x));
     const search = [name, type, note, city, district, cell(C.招牌菜), ...handles].filter(Boolean).join("").toLowerCase();
     // 沒有 Google 地點資料，先給一個用店名＋地區搜尋的 Google Maps 連結
@@ -207,6 +252,7 @@ export function applyPrices(db, file) {
   console.log(`價格清單：${path.basename(file)}`);
   if (foodieCount) console.log(`  foodie名單：${foodieCount} 位（依追蹤數排名）`);
   if (added.length) console.log(`  新增 ${added.length} 家（Excel 有、原資料沒有；沒有照片與 Google 地圖資料）`);
+  if (removed.length) console.log(`  移除 ${removed.length} 家（Excel 已合併或排除）：${removed.join("、")}`);
   console.log(`  共 ${n("SELECT COUNT(*) n FROM shops")} 家；有招牌菜價格 ${n("SELECT COUNT(*) n FROM shops WHERE dish_price IS NOT NULL")}、` +
     `有人均 ${n("SELECT COUNT(*) n FROM shops WHERE avg_band IS NOT NULL")}`);
   if (unmatched.length) console.warn(`  ⚠ ${unmatched.length} 筆對不到店家：\n    ${unmatched.join("\n    ")}`);
