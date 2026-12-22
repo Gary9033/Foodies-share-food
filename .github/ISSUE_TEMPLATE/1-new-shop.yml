@@ -1,0 +1,45 @@
+name: 推薦新店
+description: 推薦一家還沒收錄在地圖上的店
+title: "[新店] "
+body:
+  - type: input
+    id: name
+    attributes:
+      label: 店名
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: 縣市和區
+      placeholder: 台南市 中西區
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: 料理分類
+      options: [火鍋, 燒肉, 咖啡・甜點, 小吃, 日式, 韓式, 早午餐, 麵食, 其他]
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: foodie 的推薦貼文
+      description: 地圖只收錄 foodie 推薦過的店，請貼上 IG 貼文連結
+      placeholder: https://www.instagram.com/...
+    validations:
+      required: true
+  - type: input
+    id: gmaps
+    attributes:
+      label: Google Maps 連結
+  - type: input
+    id: dish
+    attributes:
+      label: 招牌菜和價格
+      placeholder: 牛肉湯 NT$150
+  - type: textarea
+    id: note
+    attributes:
+      label: 其他補充
