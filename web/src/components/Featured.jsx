@@ -8,7 +8,7 @@ const TILE_DELAY = [300, 370, 430, 480, 520, 550];
 export default function Featured({ onPick }) {
   const res = useApi("/shops", { star: "45" });
   const list = (res.data?.shops || [])
-    .filter((s) => s.img && s.gcount)
+    .filter((s) => s.img?.startsWith("/images/") && s.gcount)
     .sort((a, b) => b.gcount - a.gcount)
     .slice(0, 12);
   if (!list.length) return null;

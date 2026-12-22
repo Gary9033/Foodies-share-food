@@ -38,7 +38,7 @@ function Cell({ shop }) {
   if (!shop) return <div className="cell idle"><span>？</span></div>;
   return (
     <div className="cell">
-      {shop.img ? <img alt="" src={shop.img} loading="eager" decoding="async" /> : <span className="cell-noimg">{shop.category || "店"}</span>}
+      {shop.img ? <img alt="" src={shop.img} loading="eager" decoding="async" referrerPolicy="no-referrer" /> : <span className="cell-noimg">{shop.category || "店"}</span>}
       <div className="cell-name">{shop.name}</div>
     </div>
   );

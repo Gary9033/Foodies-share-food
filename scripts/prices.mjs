@@ -105,6 +105,8 @@ const COLUMNS = {
   price_checked: "TEXT",
   price_status: "TEXT",    // 完整／部分／查無
   price_note: "TEXT",
+  img_url: "TEXT",         // Excel「圖片網址」：沒有照片檔的店用這張網路圖
+  img_url_src: "TEXT",     // Excel「圖片來源連結」
   from_excel: "INTEGER",   // 1 = 由價格清單新增的店
 };
 
@@ -152,7 +154,7 @@ export function applyPrices(db, file) {
     promo, search_text, from_excel) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)`);
   const insSF = db.prepare("INSERT OR IGNORE INTO shop_foodies VALUES (?,?,?)");
   const opt = (n) => header.indexOf(n); // 選用欄位，沒有就是 -1
-  const O = { 料理: opt("料理"), foodie: opt("foodie來源"), 星數: opt("Google星數"), 評論數: opt("Google評論數"), 五星: opt("五星/打卡送") };
+  const O = { 圖片: opt("圖片網址"), 圖片來源: opt("圖片來源連結"), 料理: opt("料理"), foodie: opt("foodie來源"), 星數: opt("Google星數"), 評論數: opt("Google評論數"), 五星: opt("五星/打卡送") };
   let nextId = (db.prepare("SELECT MAX(id) m FROM shops").get().m || 0) + 1;
   const added = [];
   const unmatched = [];
@@ -164,6 +166,7 @@ export function applyPrices(db, file) {
   db.exec(`UPDATE shops SET ${PRICE_COLS.map((c) => `${c} = NULL`).join(", ")}`);
   for (const r of rows) {
     const get = (n) => (missing(r[C[n]]) ? null : String(r[C[n]]).trim());
+    const url = (i) => (i >= 0 && /^https?:\/\//.test(String(r[i] ?? "").trim()) ? String(r[i]).trim() : null);
     if (!r[C.店名]) continue;
     let id = ids.get(`${r[C.縣市]}|${r[C.區]}|${r[C.店名]}`);
     if (!id) {
@@ -179,6 +182,7 @@ export function applyPrices(db, file) {
     upd.run(
       get("招牌菜"), get("價格"), get("人均"), get("人均依據"), lo, hi, bandOf(lo, hi),
       get("價格來源"), get("來源連結"), get("查證日期"), r[C.狀態] ?? null, get("備註"),
+      url(O.圖片), url(O.圖片來源),
       id,
     );
   }
@@ -253,6 +257,8 @@ export function applyPrices(db, file) {
   if (foodieCount) console.log(`  foodie名單：${foodieCount} 位（依追蹤數排名）`);
   if (added.length) console.log(`  新增 ${added.length} 家（Excel 有、原資料沒有；沒有照片與 Google 地圖資料）`);
   if (removed.length) console.log(`  移除 ${removed.length} 家（Excel 已合併或排除）：${removed.join("、")}`);
+  const ext = n("SELECT COUNT(*) n FROM shops WHERE image IS NULL AND img_url IS NOT NULL");
+  if (ext) console.log(`  ${ext} 家沒有照片檔，改用 Excel 的圖片網址`);
   console.log(`  共 ${n("SELECT COUNT(*) n FROM shops")} 家；有招牌菜價格 ${n("SELECT COUNT(*) n FROM shops WHERE dish_price IS NOT NULL")}、` +
     `有人均 ${n("SELECT COUNT(*) n FROM shops WHERE avg_band IS NOT NULL")}`);
   if (unmatched.length) console.warn(`  ⚠ ${unmatched.length} 筆對不到店家：\n    ${unmatched.join("\n    ")}`);

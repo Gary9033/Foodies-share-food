@@ -46,7 +46,7 @@ export default function ShopCard({ shop: s, showPlace }) {
     <article className="card">
       <div className="card-photo">
         {s.img && imgOk ? (
-          <img src={s.img} alt={`${s.name} 店面或代表餐點照片`} loading="lazy" onError={() => setImgOk(false)} />
+          <img src={s.img} alt={`${s.name} 店面或代表餐點照片`} loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} />
         ) : (
           <div className="no-photo"><span>{s.type || s.category}</span><small>還沒有照片，可到 Google Maps 看</small></div>
         )}

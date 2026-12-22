@@ -6,6 +6,9 @@ export const SHOP_COLUMNS = `
   (SELECT json_group_array(handle) FROM
      (SELECT handle FROM shop_foodies sf WHERE sf.shop_id = s.id ORDER BY pos)) AS foodies_json`;
 
+// 照片：有照片檔用本站的，沒有就用價格清單 Excel 的圖片網址（外部網址）
+const imgOf = (r) => (r.image ? `/images/${r.image}` : r.img_url || null);
+
 // 資料庫欄位 → 前端用的物件（欄位名沿用原網頁）
 export function toShop(r) {
   return {
@@ -20,8 +23,8 @@ export function toShop(r) {
     url: r.url,
     url2: r.url2,
     url2Label: r.url2_label,
-    img: r.image ? `/images/${r.image}` : null,
-    imgSrc: r.img_src,
+    img: imgOf(r),
+    imgSrc: r.img_src || r.img_url_src,
     imgNote: r.img_note,
     gmaps: r.gmaps,
     hours: r.hours,
@@ -180,9 +183,9 @@ export function createApi(db) {
     const pickRow = get(`SELECT ${SHOP_COLUMNS} FROM shops s ${w.sql} ORDER BY RANDOM() LIMIT 1`, w.params);
     if (!pickRow) return res.json({ pick: null });
     const notPick = w.sql ? `${w.sql} AND s.id <> ?` : "WHERE s.id <> ?";
-    const light = (r) => ({ id: r.id, name: r.name, img: r.image ? `/images/${r.image}` : null });
-    const decoy = get(`SELECT s.id, s.name, s.image FROM shops s ${notPick} ORDER BY RANDOM() LIMIT 1`, [...w.params, pickRow.id]);
-    const reel = all(`SELECT s.id, s.name, s.image FROM shops s ${w.sql} ORDER BY RANDOM() LIMIT 24`, w.params);
+    const light = (r) => ({ id: r.id, name: r.name, img: imgOf(r) });
+    const decoy = get(`SELECT s.id, s.name, s.image, s.img_url FROM shops s ${notPick} ORDER BY RANDOM() LIMIT 1`, [...w.params, pickRow.id]);
+    const reel = all(`SELECT s.id, s.name, s.image, s.img_url FROM shops s ${w.sql} ORDER BY RANDOM() LIMIT 24`, w.params);
     res.json({ pick: toShop(pickRow), decoy: decoy ? light(decoy) : null, reel: reel.map(light) });
   });
 

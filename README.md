@@ -1,6 +1,6 @@
 <h1 align="center">台灣 Foodie 美食地圖</h1>
 
-<p align="center">111 位美食 foodie 推薦的 2,001 家店，用地圖挑縣市、用拉霸機決定今天吃什麼。</p>
+<p align="center">111 位美食 foodie 推薦的 1,994 家店，用地圖挑縣市、用拉霸機決定今天吃什麼。</p>
 
 <p align="center">
   <a href="https://foodies-share-food.a34434258.workers.dev">
@@ -16,7 +16,7 @@
 <a href="https://foodies-share-food.a34434258.workers.dev">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/map-dark.svg">
-    <img src="docs/map-light.svg" alt="各縣市推薦店家數：台北市 421 家最多，其次台中市 418、高雄市 292、桃園市 224、台南市 186、新北市 170。點圖片打開美食地圖">
+    <img src="docs/map-light.svg" alt="各縣市推薦店家數：台北市 420 家最多，其次台中市 417、高雄市 291、桃園市 224、台南市 186、新北市 168。點圖片打開美食地圖">
   </picture>
 </a>
 
@@ -137,7 +137,7 @@ npm run prices   # 讀根目錄最新日期的「*價格清單*.xlsx」：更新
 
 | 表 | 內容 |
 |---|---|
-| `shops` | 2,001 家店（其中 596 家由價格清單新增，`from_excel = 1`，沒有照片）：縣市、區、店名、類型、料理分類 `category`、Google 星數、五星活動、照片檔名、實際價格（招牌菜 `dish`/`dish_price`、人均 `avg_price`、分級 `avg_band`、來源…） |
+| `shops` | 1,994 家店（其中 592 家由價格清單新增，`from_excel = 1`，照片用 Excel「圖片網址」欄的網路圖）：縣市、區、店名、類型、料理分類 `category`、Google 星數、五星活動、照片檔名、實際價格（招牌菜 `dish`/`dish_price`、人均 `avg_price`、分級 `avg_band`、來源…） |
 | `foodies` | 111 位 foodie：handle、排名、追蹤數、備註；價格清單 Excel 有「foodie名單」工作表時，以它整份取代並依追蹤數重排 |
 | `shop_foodies` | 店家 ↔ 推薦的 foodie（多對多） |
 | `regions` | 縣市地圖 SVG 路徑與標籤位置（`path` 為 NULL 的是尚無資料的離島） |
