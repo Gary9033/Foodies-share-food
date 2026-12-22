@@ -1,0 +1,37 @@
+name: 回報歇業或資料錯誤
+description: 店家歇業、搬家，或價格、地址等資料不對
+title: "[更新] "
+body:
+  - type: input
+    id: name
+    attributes:
+      label: 店名
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: 縣市和區
+      placeholder: 台中市 西區
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 哪裡需要更新
+      multiple: true
+      options: [已歇業, 搬家或地址錯誤, 價格不對, 分類不對, 照片不對, 重複收錄, 其他]
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 正確的資訊
+      description: 歇業的話，請寫大約什麼時候、怎麼知道的
+    validations:
+      required: true
+  - type: input
+    id: proof
+    attributes:
+      label: 參考連結
+      description: 店家公告、Google Maps 或貼文
