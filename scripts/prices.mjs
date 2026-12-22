@@ -276,14 +276,17 @@ function applyPhotoOverrides(db) {
   const out = { hidden: 0, replaced: 0, missing: [] };
   if (!fs.existsSync(PHOTO_OVERRIDES)) return out;
   const { hidden = {}, replace = {} } = JSON.parse(fs.readFileSync(PHOTO_OVERRIDES, "utf8"));
-  const hide = db.prepare("UPDATE shops SET photo_hidden = 1 WHERE image = ?");
-  const swap = db.prepare("UPDATE shops SET img_url = ?, img_url_src = ? WHERE image = ?");
+  // 鍵是照片檔名（28.jpg）或「縣市|區|店名」（沒有照片檔、用 Excel 圖片網址的店）
+  const where = (key) => (key.includes("|") ? ["city = ? AND district = ? AND name = ?", key.split("|")] : ["image = ?", [key]]);
   db.exec("BEGIN");
-  for (const image of Object.keys(hidden)) {
-    if (!hide.run(image).changes) { out.missing.push(image); continue; }
+  for (const key of Object.keys(hidden)) {
+    const [w, args] = where(key);
+    const r = replace[key];
+    const res = db.prepare(`UPDATE shops SET photo_hidden = 1, img_url = ?, img_url_src = ? WHERE ${w}`)
+      .run(r?.url || null, r?.url ? r.src || null : null, ...args);
+    if (!res.changes) { out.missing.push(key); continue; }
     out.hidden++;
-    const r = replace[image];
-    if (r?.url) { swap.run(r.url, r.src || null, image); out.replaced++; }
+    if (r?.url) out.replaced++;
   }
   db.exec("COMMIT");
   return out;
