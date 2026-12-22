@@ -260,7 +260,7 @@ export function applyPrices(db, file) {
   console.log(`價格清單：${path.basename(file)}`);
   if (foodieCount) console.log(`  foodie名單：${foodieCount} 位（依追蹤數排名）`);
   if (added.length) console.log(`  新增 ${added.length} 家（Excel 有、原資料沒有；沒有照片與 Google 地圖資料）`);
-  if (photoFix.hidden) console.log(`  照片修正：撤掉 ${photoFix.hidden} 張非店家圖，其中 ${photoFix.replaced} 家換成網路圖`);
+  if (photoFix.hidden || photoFix.replaced) console.log(`  照片修正：撤掉 ${photoFix.hidden} 張非店家圖，另有 ${photoFix.replaced} 家補上網路圖`);
   if (photoFix.missing.length) console.warn(`  ⚠ 照片修正清單裡 ${photoFix.missing.length} 個照片檔找不到店家：${photoFix.missing.join("、")}`);
   if (removed.length) console.log(`  移除 ${removed.length} 家（Excel 已合併或排除）：${removed.join("、")}`);
   const ext = n("SELECT COUNT(*) n FROM shops WHERE image IS NULL AND img_url IS NOT NULL");
@@ -279,13 +279,14 @@ function applyPhotoOverrides(db) {
   // 鍵是照片檔名（28.jpg）或「縣市|區|店名」（沒有照片檔、用 Excel 圖片網址的店）
   const where = (key) => (key.includes("|") ? ["city = ? AND district = ? AND name = ?", key.split("|")] : ["image = ?", [key]]);
   db.exec("BEGIN");
-  for (const key of Object.keys(hidden)) {
+  // replace 也可以單獨用：原本就沒有照片的店直接補網路圖
+  for (const key of new Set([...Object.keys(hidden), ...Object.keys(replace)])) {
     const [w, args] = where(key);
     const r = replace[key];
     const res = db.prepare(`UPDATE shops SET photo_hidden = 1, img_url = ?, img_url_src = ? WHERE ${w}`)
       .run(r?.url || null, r?.url ? r.src || null : null, ...args);
     if (!res.changes) { out.missing.push(key); continue; }
-    out.hidden++;
+    if (key in hidden) out.hidden++;
     if (r?.url) out.replaced++;
   }
   db.exec("COMMIT");
