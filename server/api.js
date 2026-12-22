@@ -7,7 +7,8 @@ export const SHOP_COLUMNS = `
      (SELECT handle FROM shop_foodies sf WHERE sf.shop_id = s.id ORDER BY pos)) AS foodies_json`;
 
 // 照片：有照片檔用本站的，沒有就用價格清單 Excel 的圖片網址（外部網址）
-const imgOf = (r) => (r.image ? `/images/${r.image}` : r.img_url || null);
+// photo_hidden：照片檔不是店家圖（廣告、菜單…），改用網路圖或不顯示
+const imgOf = (r) => (r.image && !r.photo_hidden ? `/images/${r.image}` : r.img_url || null);
 
 // 資料庫欄位 → 前端用的物件（欄位名沿用原網頁）
 export function toShop(r) {
@@ -24,7 +25,7 @@ export function toShop(r) {
     url2: r.url2,
     url2Label: r.url2_label,
     img: imgOf(r),
-    imgSrc: r.img_src || r.img_url_src,
+    imgSrc: (r.photo_hidden ? null : r.img_src) || r.img_url_src,
     imgNote: r.img_note,
     gmaps: r.gmaps,
     hours: r.hours,
@@ -67,8 +68,10 @@ export function buildMeta(db) {
   const cities = all("SELECT city, COUNT(*) AS count FROM shops GROUP BY city ORDER BY count DESC, MIN(id)");
   const districts = all(
     "SELECT city, district, COUNT(*) AS count FROM shops GROUP BY city, district ORDER BY city, count DESC, MIN(id)");
+  const cols = new Set(db.prepare("PRAGMA table_info(shops)").all().map((c) => c.name));
+  const shown = cols.has("photo_hidden") ? "(image IS NOT NULL AND photo_hidden IS NULL) OR img_url IS NOT NULL" : "image IS NOT NULL";
   const counts = db.prepare(`SELECT
-      SUM(image IS NOT NULL)      AS withImage,
+      SUM(${shown})               AS withImage,
       SUM(g_checked IS NOT NULL)  AS gChecked,
       SUM(grating IS NOT NULL)    AS withRating,
       SUM(avg_band IS NOT NULL)   AS withAvgPrice,
@@ -184,8 +187,8 @@ export function createApi(db) {
     if (!pickRow) return res.json({ pick: null });
     const notPick = w.sql ? `${w.sql} AND s.id <> ?` : "WHERE s.id <> ?";
     const light = (r) => ({ id: r.id, name: r.name, img: imgOf(r) });
-    const decoy = get(`SELECT s.id, s.name, s.image, s.img_url FROM shops s ${notPick} ORDER BY RANDOM() LIMIT 1`, [...w.params, pickRow.id]);
-    const reel = all(`SELECT s.id, s.name, s.image, s.img_url FROM shops s ${w.sql} ORDER BY RANDOM() LIMIT 24`, w.params);
+    const decoy = get(`SELECT s.id, s.name, s.image, s.img_url, s.photo_hidden FROM shops s ${notPick} ORDER BY RANDOM() LIMIT 1`, [...w.params, pickRow.id]);
+    const reel = all(`SELECT s.id, s.name, s.image, s.img_url, s.photo_hidden FROM shops s ${w.sql} ORDER BY RANDOM() LIMIT 24`, w.params);
     res.json({ pick: toShop(pickRow), decoy: decoy ? light(decoy) : null, reel: reel.map(light) });
   });
 

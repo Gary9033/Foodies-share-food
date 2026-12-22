@@ -107,6 +107,7 @@ const COLUMNS = {
   price_note: "TEXT",
   img_url: "TEXT",         // Excel「圖片網址」：沒有照片檔的店用這張網路圖
   img_url_src: "TEXT",     // Excel「圖片來源連結」
+  photo_hidden: "INTEGER", // 1 = 照片檔不是店家圖（scripts/photo-overrides.json），不顯示
   from_excel: "INTEGER",   // 1 = 由價格清單新增的店
 };
 
@@ -148,8 +149,10 @@ export function applyPrices(db, file) {
 
   const ids = new Map(db.prepare("SELECT id, city, district, name FROM shops").all()
     .map((r) => [`${r.city}|${r.district}|${r.name}`, r.id]));
+  // 每次重設的欄位；photo_hidden 由照片修正清單另外設定，不在逐列更新裡
   const PRICE_COLS = Object.keys(COLUMNS).filter((c) => c !== "from_excel");
-  const upd = db.prepare(`UPDATE shops SET ${PRICE_COLS.map((c) => `${c} = ?`).join(", ")} WHERE id = ?`);
+  const ROW_COLS = PRICE_COLS.filter((c) => c !== "photo_hidden");
+  const upd = db.prepare(`UPDATE shops SET ${ROW_COLS.map((c) => `${c} = ?`).join(", ")} WHERE id = ?`);
   const ins = db.prepare(`INSERT INTO shops (id, city, district, name, type, note, category, url, gmaps, grating, gcount,
     promo, search_text, from_excel) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)`);
   const insSF = db.prepare("INSERT OR IGNORE INTO shop_foodies VALUES (?,?,?)");
@@ -250,18 +253,40 @@ export function applyPrices(db, file) {
     return id;
   }
 
+  const photoFix = applyPhotoOverrides(db);
   const foodieCount = applyFoodies(db, file);
 
   const n = (sql) => db.prepare(sql).get().n;
   console.log(`價格清單：${path.basename(file)}`);
   if (foodieCount) console.log(`  foodie名單：${foodieCount} 位（依追蹤數排名）`);
   if (added.length) console.log(`  新增 ${added.length} 家（Excel 有、原資料沒有；沒有照片與 Google 地圖資料）`);
+  if (photoFix.hidden) console.log(`  照片修正：撤掉 ${photoFix.hidden} 張非店家圖，其中 ${photoFix.replaced} 家換成網路圖`);
+  if (photoFix.missing.length) console.warn(`  ⚠ 照片修正清單裡 ${photoFix.missing.length} 個照片檔找不到店家：${photoFix.missing.join("、")}`);
   if (removed.length) console.log(`  移除 ${removed.length} 家（Excel 已合併或排除）：${removed.join("、")}`);
   const ext = n("SELECT COUNT(*) n FROM shops WHERE image IS NULL AND img_url IS NOT NULL");
   if (ext) console.log(`  ${ext} 家沒有照片檔，改用 Excel 的圖片網址`);
   console.log(`  共 ${n("SELECT COUNT(*) n FROM shops")} 家；有招牌菜價格 ${n("SELECT COUNT(*) n FROM shops WHERE dish_price IS NOT NULL")}、` +
     `有人均 ${n("SELECT COUNT(*) n FROM shops WHERE avg_band IS NOT NULL")}`);
   if (unmatched.length) console.warn(`  ⚠ ${unmatched.length} 筆對不到店家：\n    ${unmatched.join("\n    ")}`);
+}
+
+// scripts/photo-overrides.json：hidden 是不顯示的照片檔（廣告、菜單…），replace 是改用的網路圖
+const PHOTO_OVERRIDES = path.join(ROOT, "scripts", "photo-overrides.json");
+function applyPhotoOverrides(db) {
+  const out = { hidden: 0, replaced: 0, missing: [] };
+  if (!fs.existsSync(PHOTO_OVERRIDES)) return out;
+  const { hidden = {}, replace = {} } = JSON.parse(fs.readFileSync(PHOTO_OVERRIDES, "utf8"));
+  const hide = db.prepare("UPDATE shops SET photo_hidden = 1 WHERE image = ?");
+  const swap = db.prepare("UPDATE shops SET img_url = ?, img_url_src = ? WHERE image = ?");
+  db.exec("BEGIN");
+  for (const image of Object.keys(hidden)) {
+    if (!hide.run(image).changes) { out.missing.push(image); continue; }
+    out.hidden++;
+    const r = replace[image];
+    if (r?.url) { swap.run(r.url, r.src || null, image); out.replaced++; }
+  }
+  db.exec("COMMIT");
+  return out;
 }
 
 // 「foodie名單」工作表（帳號、追蹤數、備註）：有的話整份取代 foodies 表，依追蹤數排名
