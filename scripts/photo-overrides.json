@@ -73,7 +73,7 @@
     "639.jpg": "與店家無關的照片",
     "659.jpg": "廣告、公告或文宣",
     "661.jpg": "影片截圖（播放鍵或大字）",
-    "664.jpg": "廣告、公告或文宣",
+    "664.jpg": "與店家無關的照片：馬路，看不到店",
     "665.jpg": "影片截圖（播放鍵或大字）",
     "673.jpg": "廣告、公告或文宣",
     "674.jpg": "廣告、公告或文宣",
@@ -142,7 +142,39 @@
     "1394.jpg": "菜單、價目表或收據",
     "1402.jpg": "菜單、價目表或收據",
     "台北市|松山區|啵啃洞洞鞋拉絲雞蛋糕": "影片截圖（播放鍵或大字）",
-    "台中市|潭子區|阿輝當歸土虱（頭家厝夜市）": "影片截圖（播放鍵或大字）"
+    "台中市|潭子區|阿輝當歸土虱（頭家厝夜市）": "影片截圖（播放鍵或大字）",
+    "7.jpg": "與店家無關的照片：氣球和人像海報",
+    "96.jpg": "與店家無關的照片：拼貼圖、有人物",
+    "101.jpg": "與店家無關的照片：拼貼圖、有人物",
+    "121.jpg": "與店家無關的照片：街景（台北101廣場）",
+    "408.jpg": "與店家無關的照片：手機截圖",
+    "445.jpg": "與店家無關的照片：牆上掛畫（兩家分店同一張）",
+    "452.jpg": "與店家無關的照片：人物照",
+    "518.jpg": "與店家無關的照片：手機截圖",
+    "530.jpg": "與店家無關的照片：停放的機車",
+    "576.jpg": "與店家無關的照片：商品袋",
+    "613.jpg": "與店家無關的照片：牆上掛畫（兩家分店同一張）",
+    "622.jpg": "與店家無關的照片：大樓外觀，看不到店",
+    "733.jpg": "與店家無關的照片：人物照",
+    "742.jpg": "與店家無關的照片：植物盆栽",
+    "770.jpg": "與店家無關的照片：街景，看不到店",
+    "781.jpg": "與店家無關的照片：路人，店只拍到一角",
+    "930.jpg": "與店家無關的照片：牆上文字",
+    "997.jpg": "與店家無關的照片：紅布條特寫",
+    "1015.jpg": "與店家無關的照片：布條文字特寫",
+    "1016.jpg": "與店家無關的照片：空牆",
+    "1018.jpg": "與店家無關的照片：空牆和電風扇",
+    "1068.jpg": "與店家無關的照片：手拿卡片",
+    "1118.jpg": "與店家無關的照片：手拿杯子提袋",
+    "1150.jpg": "與店家無關的照片：啤酒機",
+    "1179.jpg": "與店家無關的照片：街景，看不到店",
+    "1200.jpg": "與店家無關的照片：告示",
+    "1204.jpg": "與店家無關的照片：港口風景",
+    "1206.jpg": "與店家無關的照片：菜單手稿",
+    "1223.jpg": "與店家無關的照片：噴槍特寫",
+    "1226.jpg": "影片截圖（播放鍵或大字）",
+    "1403.jpg": "與店家無關的照片：空房間地板",
+    "1404.jpg": "與店家無關的照片：濕紙巾包裝"
   },
   "replace": {
     "639.jpg": {
@@ -168,10 +200,6 @@
     "673.jpg": {
       "url": "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb5S278msNyaiSIjFUTkVFaNHlKweC2eKlQpQBuXBvDFaPfhcprYmwOg-UhXYaNH32AjzyaKWjOvZdT4-mjdQ1Eppv-C1KgXhTp1xkJbiuyXtOA8SRPsuUB5x_9E4fvZrASFj_vk0NQ8iT6V=w1200",
       "src": "https://www.google.com/maps/search/?api=1&query=%E6%BB%AC%E8%88%8D%E9%A4%98%E5%91%B3%E8%A5%BF%E5%B1%AF%E5%BA%97-%E8%80%81%E6%BB%AC%E6%89%8B%E8%97%9D%E3%80%81%E6%96%B0%E5%91%B3%E8%87%BA%E7%81%A3%20%E8%87%BA%E4%B8%AD%E5%B8%82%E5%8C%97%E5%8D%80%E5%81%A5%E8%A1%8C%E9%87%8C%E8%A5%BF%E5%B1%AF%E8%B7%AF%E4%B8%80%E6%AE%B5405%E8%99%9F&query_place_id=ChIJc_NqFwA9aTQRLcJ7MbuGmvE"
-    },
-    "664.jpg": {
-      "url": "https://lh3.googleusercontent.com/grass-cs/AL4_8WgLkr8FKSwnpQYwbAYfIYMY10LTzMITHJfIugz74vW7XM_1zTGIJxVIVuyOHbeUtXkpaPpBueSe571kgs7hEXovpDaQ5pW7Q9CDpONczpqNf2_dwRGTHw7-6PTf0LgefByoDaB9=w1200",
-      "src": "https://www.google.com/maps/search/?api=1&query=%E8%8F%81%E5%A7%90%E7%88%86%E8%9B%8B%E8%94%A5%E6%B2%B9%E9%A4%85%26%E6%B5%B7%E8%8B%94%E9%A3%AF%E6%8D%B2%28%E6%AF%8F%E9%80%B1%E6%97%A5%E4%BC%91%EF%BC%89%20%E8%87%BA%E4%B8%AD%E5%B8%82%E5%8C%97%E5%8D%80%E9%A0%82%E5%8E%9D%E9%87%8C%E6%B0%B8%E8%88%88%E8%A1%97202%E8%99%9F&query_place_id=ChIJYUypkGM9aTQRBgxWD-Hz5dI"
     },
     "709.jpg": {
       "url": "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb6tUVx0X6HewgYkOE8UjvnvXQgtt6jl5LkX-L5xgGazVXAxKyIYfnymBc8vBS7Gr37NVVpJ2WCV6TMbr0Jng6n7_4N6N58eaAMOgAc5k7rcu8KPXIEkMfO4T4-HWIP7Dfagt-h1hpfPQ7qx=w1200",

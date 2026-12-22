@@ -1,14 +1,27 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import express from "express";
 import { CATEGORY_NAMES } from "./categories.js";
+import { IMG_DIR } from "./paths.js";
 
 export const SHOP_COLUMNS = `
   s.*,
   (SELECT json_group_array(handle) FROM
      (SELECT handle FROM shop_foodies sf WHERE sf.shop_id = s.id ORDER BY pos)) AS foodies_json`;
 
-// 照片：有照片檔用本站的，沒有就用價格清單 Excel 的圖片網址（外部網址）
+// 照片：有照片檔用本站的，沒有就用價格清單 Excel 的圖片網址
 // photo_hidden：照片檔不是店家圖（廣告、菜單…），改用網路圖或不顯示
-const imgOf = (r) => (r.image && !r.photo_hidden ? `/images/${r.image}` : r.img_url || null);
+// 網路圖用 scripts/cache-web-images.py 存成 images/web/<網址 SHA-1 前 16 碼>.jpg，
+// 有存就用本站的檔案（原網址會失效），沒存才直接連原網址
+const WEB_DIR = path.join(IMG_DIR, "web");
+const webCached = new Set(fs.existsSync(WEB_DIR) ? fs.readdirSync(WEB_DIR) : []);
+const webImg = (url) => {
+  const f = crypto.createHash("sha1").update(url).digest("hex").slice(0, 16) + ".jpg";
+  return webCached.has(f) ? `/images/web/${f}` : url;
+};
+const imgOf = (r) =>
+  r.image && !r.photo_hidden ? `/images/${r.image}` : r.img_url ? webImg(r.img_url) : null;
 
 // 資料庫欄位 → 前端用的物件（欄位名沿用原網頁）
 export function toShop(r) {

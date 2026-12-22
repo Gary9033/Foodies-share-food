@@ -24,7 +24,8 @@ fs.writeFileSync(path.join(DIST_DIR, "data.json"), json);
 console.log(`dist/data.json（${(json.length / 1048576).toFixed(1)} MB）`);
 
 fs.cpSync(IMG_DIR, path.join(DIST_DIR, "images"), { recursive: true });
-console.log(`dist/images/（${fs.readdirSync(IMG_DIR).length} 張照片）`);
+const nImg = fs.readdirSync(IMG_DIR, { recursive: true }).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).length;
+console.log(`dist/images/（${nImg} 張照片）`);
 
 fs.writeFileSync(path.join(DIST_DIR, "_headers"), `/images/*
   Cache-Control: public, max-age=2592000
