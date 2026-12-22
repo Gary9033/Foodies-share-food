@@ -13,6 +13,10 @@
   <sub>網址：<a href="https://foodies-share-food.a34434258.workers.dev">foodies-share-food.a34434258.workers.dev</a>，免安裝，手機也能用</sub>
 </p>
 
+<p align="center"><img src="docs/slot.gif" alt="拉霸機示範：選台南市小吃，拉一下，三個轉輪停在同一家店" width="720"></p>
+
+**English:** A map of about 2,000 restaurants across Taiwan, recommended by 111 Instagram foodies. Browse by city and district, filter by cuisine, price and Google rating, or pull the slot machine to decide what to eat. The interface is in Traditional Chinese. Built with React and Vite, and free to host on Cloudflare.
+
 <a href="https://foodies-share-food.a34434258.workers.dev">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/map-dark.svg">
@@ -26,6 +30,10 @@
 - **篩選**：依料理分類（咖啡甜點、小吃、火鍋、燒肉、日式…）、實際人均價位、Google 星數縮小範圍。
 - **拉霸機**：設好條件拉一下，一定抽中一家符合條件的店。
 - **看是誰推薦的**：每家店都列出推薦它的 foodie 與招牌菜價格。
+
+## 推薦新店、回報歇業
+
+[推薦一家新店](https://github.com/Gary9033/Foodies-share-food/issues/new?template=1-new-shop.yml)，或[回報歇業、資料錯誤](https://github.com/Gary9033/Foodies-share-food/issues/new?template=2-shop-update.yml)。
 
 ## 自己架一個
 
@@ -181,3 +189,7 @@ npm run import -- <資料夾或 .html>    # 指定其他來源
 3. 店家數有變的話，執行 `node scripts/readme-map.mjs` 重畫 README 的地圖。
 
 </details>
+
+## 授權
+
+程式碼採用 [MIT 授權](LICENSE)。店家照片、店家資料（包含 Releases 的 `food-data.zip` 和價格清單 Excel）以及 foodie 的貼文內容不在 MIT 授權範圍內，權利屬於各自的權利人。
