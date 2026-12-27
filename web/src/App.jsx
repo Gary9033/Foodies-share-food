@@ -4,6 +4,7 @@ import TaiwanMap from "./components/TaiwanMap.jsx";
 import Panel from "./components/Panel.jsx";
 import SlotMachine from "./components/SlotMachine.jsx";
 import Featured from "./components/Featured.jsx";
+import ThreadsToggle from "./components/ThreadsToggle.jsx";
 import { Lede, Stats, FoodieSection } from "./components/Content.jsx";
 import { useCountUp } from "./motion.js";
 
@@ -27,18 +28,22 @@ function viewFromUrl() {
   return { ...HOME, city, district: city ? p.get("district") : null,
     cat: p.get("cat") || "", meal: p.get("meal") || "", price: p.get("price") || "", sort: p.get("sort") || "" };
 }
-function viewToUrl(v) {
+function viewToUrl(v, noThreads) {
   const p = new URLSearchParams();
   for (const k of ["city", "district", "cat", "meal", "price", "sort"]) if (v[k]) p.set(k, v[k]);
+  if (noThreads) p.set("nothreads", "1");
   const qs = p.toString();
   history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
 }
 
 export default function App() {
-  const meta = useApi("/meta");
+  // 「取消脆上推薦」：換縣市、換區都保留，地圖、列表、搜尋和拉霸機共用
+  const [noThreads, setNoThreads] = useState(() => new URLSearchParams(location.search).get("nothreads") === "1");
+  const nothreads = noThreads ? "1" : "";
+  const meta = useApi("/meta", { nothreads });
   const [view, setView] = useState(viewFromUrl);
   const panelRef = useRef(null);
-  useEffect(() => viewToUrl(view), [view]);
+  useEffect(() => viewToUrl(view, noThreads), [view, noThreads]);
 
   const scrollPanel = (always) => {
     if (always || window.innerWidth <= 820) panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -51,6 +56,7 @@ export default function App() {
   if (meta.error) return <div className="wrap"><p className="status-msg error">無法載入資料：{meta.error.message}。重新整理頁面再試一次。</p></div>;
   if (!meta.data) return <div className="wrap"><p className="status-msg">載入店家資料中…</p></div>;
   const m = meta.data;
+  const toggle = <ThreadsToggle checked={noThreads} onChange={setNoThreads} count={m.stats.threadsOnly} />;
   const cityCounts = Object.fromEntries(m.cities.map((c) => [c.city, c.count]));
 
   return (
@@ -75,11 +81,11 @@ export default function App() {
 
         <section id="find" className="find" aria-label="依地區找店">
           <TaiwanMap regions={m.regions} cityCounts={cityCounts} selected={view.city} onSelect={selectCity} />
-          <Panel ref={panelRef} meta={m} view={view}
+          <Panel ref={panelRef} meta={m} view={view} nothreads={nothreads} toggle={toggle}
             onHome={() => setView(HOME)} onCity={selectCity} onDistrict={selectDistrict} setFilter={setFilter} />
         </section>
 
-        <SlotMachine meta={m} />
+        <SlotMachine meta={m} nothreads={nothreads} toggle={toggle} />
 
         <FoodieSection foodies={m.foodies} extra={m.extraFoodies || []} />
 

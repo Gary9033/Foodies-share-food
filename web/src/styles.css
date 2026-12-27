@@ -115,6 +115,9 @@ h1,h2,h3{margin:0}
 .chip.off{color:var(--muted);cursor:default;background:transparent;border-style:dashed}
 .chip.sel-chip{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .chip.sel-chip .n{color:inherit;opacity:.75}
+.threads-toggle{display:flex;align-items:flex-start;gap:10px;width:fit-content;min-height:44px;padding:10px 0;cursor:pointer;font-weight:700}
+.threads-toggle input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--red);cursor:pointer}
+.threads-toggle .hint{display:block;color:var(--muted);font-weight:400;font-size:.85rem}
 .group-label{font-size:.9rem;color:var(--ink);margin:20px 0 10px;font-weight:700}
 .group-label:first-of-type{margin-top:0}
 .filters{display:grid;gap:4px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line)}

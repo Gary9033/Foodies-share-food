@@ -40,6 +40,7 @@ export function buildSiteFiles({ meta, shops }) {
   const rows = shops.map((s) => [
     s.id, areas.get(areaKey(s)), s.name, meta.categories.indexOf(s.category), s.grating ?? 0, s.gcount ?? 0,
     s.avgBand ?? 0, (s.meals ?? []).reduce((a, m) => a | (1 << meta.meals.indexOf(m)), 0), s.promo != null ? 1 : 0, chunkOf.get(s.id),
+    ...(s.threads ? [1] : []), // 只有脆推薦的店才多這一欄
   ]);
   const text = (s) => s._s ?? [s.type, s.note, s.dish, ...(s.foodies ?? [])].filter(Boolean).join("").toLowerCase();
   files.set("search.json", JSON.stringify(shops.map(text)));

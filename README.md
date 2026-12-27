@@ -1,6 +1,6 @@
 <h1 align="center">台灣 Foodie 美食地圖</h1>
 
-<p align="center">110 位美食 foodie 推薦的 13,199 家店，用地圖挑縣市、用拉霸機決定今天吃什麼。</p>
+<p align="center">110 位美食 foodie 推薦的 13,147 家店，用地圖挑縣市、用拉霸機決定今天吃什麼。</p>
 
 <p align="center">
   <a href="https://foodies-share-food.a34434258.workers.dev">
@@ -20,7 +20,7 @@
 <a href="https://foodies-share-food.a34434258.workers.dev">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/map-dark.svg">
-    <img src="docs/map-light.svg" alt="各縣市推薦店家數：台北市 2,504 家和台中市並列最多，其次高雄市 2,165、台南市 1,682、新北市 1,094、桃園市 1,079。點圖片打開美食地圖">
+    <img src="docs/map-light.svg" alt="各縣市推薦店家數：台北市 2,502 家最多，其次台中市 2,495、高雄市 2,164、台南市 1,679、新北市 1,062、桃園市 1,052。點圖片打開美食地圖">
   </picture>
 </a>
 
@@ -145,7 +145,7 @@ npm run prices   # 讀根目錄最新日期的「*價格清單*.xlsx」：更新
 
 | 表 | 內容 |
 |---|---|
-| `shops` | 13,199 家店（其中 11,828 家由價格清單新增，`from_excel = 1`，照片用 Excel「圖片網址」欄的網路圖）：縣市、區、店名、類型、料理分類 `category`、Google 星數、五星活動、照片檔名、實際價格（招牌菜 `dish`/`dish_price`、人均 `avg_price`、分級 `avg_band`、來源…） |
+| `shops` | 13,147 家店（其中 11,776 家由價格清單新增，`from_excel = 1`，照片用 Excel「圖片網址」欄的網路圖）：縣市、區、店名、類型、料理分類 `category`、Google 星數、五星活動、照片檔名、實際價格（招牌菜 `dish`/`dish_price`、人均 `avg_price`、分級 `avg_band`、來源…） |
 | `foodies` | 110 位 foodie：handle、排名、追蹤數、備註；價格清單 Excel 有「foodie名單」工作表時，以它整份取代並依追蹤數重排 |
 | `shop_foodies` | 店家 ↔ 推薦的 foodie（多對多） |
 | `regions` | 縣市地圖 SVG 路徑與標籤位置（`path` 為 NULL 的是尚無資料的離島） |
@@ -161,7 +161,7 @@ npm run prices   # 讀根目錄最新日期的「*價格清單*.xlsx」：更新
 |---|---|
 | `GET /data.json` | 整份資料：`meta`（同 `/api/meta`）與 `shops`（全部店家） |
 | `GET /api/meta` | 統計、縣市／區筆數、地圖、foodie 名單、料理分類 |
-| `GET /api/shops?city=&district=&q=&cat=&meal=&price=&star=&sort=rating&facets=1` | 店家列表（`facets=1` 附料理／時段／人均分級數量；`meal=早餐`、`午餐`、`晚餐` 或 `none`（時段不明）；`price=1..4` 或 `none` 依實際人均分級） |
+| `GET /api/shops?city=&district=&q=&cat=&meal=&price=&star=&nothreads=1&sort=rating&facets=1` | 店家列表（`facets=1` 附料理／時段／人均分級數量；`meal=早餐`、`午餐`、`晚餐` 或 `none`（時段不明）；`price=1..4` 或 `none` 依實際人均分級；`nothreads=1` 隱藏只有 Threads 推薦的店） |
 | `GET /api/shops/:id` | 單一店家 |
 | `GET /api/slot?…` | 拉霸機：符合條件的店數 |
 | `GET /api/slot/spin?…` | 拉霸機：抽一家（必中） |

@@ -26,11 +26,11 @@ function loadDataset() {
 }
 
 // 欄位順序同 site-files.js 的 rows
-function unpack([id, area, name, cat, grating, gcount, band, meals, promo, chunk], meta) {
+function unpack([id, area, name, cat, grating, gcount, band, meals, promo, chunk, threads], meta) {
   const { city, district } = meta.districts[area];
   return {
     id, city, district, name, category: meta.categories[cat], grating: grating || null, gcount: gcount || null,
-    avgBand: band || null, meals: meta.meals.filter((_, i) => meals & (1 << i)), promo: promo ? true : null, chunk,
+    avgBand: band || null, meals: meta.meals.filter((_, i) => meals & (1 << i)), promo: promo ? true : null, chunk, threads: threads || null,
   };
 }
 
@@ -73,6 +73,7 @@ function filtersFrom(params) {
     meal: str(params.meal),
     price: str(params.price),
     star: str(params.star),
+    nothreads: str(params.nothreads),
   };
 }
 
@@ -95,6 +96,7 @@ function matcher(f, skip = []) {
     else if (f.star === "48") tests.push((s) => s.grating >= 4.8);
     else if (f.star === "promo") tests.push((s) => s.promo != null);
   }
+  if (use("nothreads")) tests.push((s) => !s.threads);
   return (s) => tests.every((t) => t(s));
 }
 
@@ -120,12 +122,25 @@ function sample(list, n) {
   return a.slice(0, n);
 }
 
+// 縣市／區的家數扣掉只有脆推薦的店
+function withoutThreads(meta, shops) {
+  const hidden = shops.filter((s) => s.threads);
+  const minus = (list, same) => list
+    .map((x) => ({ ...x, count: x.count - hidden.filter((s) => same(s, x)).length }))
+    .filter((x) => x.count > 0);
+  return {
+    ...meta,
+    cities: minus(meta.cities, (s, c) => s.city === c.city),
+    districts: minus(meta.districts, (s, d) => s.city === d.city && s.district === d.district),
+  };
+}
+
 const REEL_FILES = 4;
 const light = (s) => ({ id: s.id, name: s.name, img: s.img });
 
 export async function localApi(path, params = {}) {
   const { meta, featured, shops } = await loadDataset();
-  if (path === "/meta") return meta;
+  if (path === "/meta") return params.nothreads ? withoutThreads(meta, shops) : meta;
   if (path === "/featured") return featured;
 
   const f = filtersFrom(params);

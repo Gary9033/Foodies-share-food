@@ -62,14 +62,14 @@ function Status({ state }) {
 }
 
 // 首頁：搜尋＋縣市列表
-function Home({ meta, onCity }) {
+function Home({ meta, onCity, nothreads }) {
   const [input, setInput] = useState("");
   const [q, setQ] = useState("");
   useEffect(() => {
     const t = setTimeout(() => setQ(input.trim()), 200);
     return () => clearTimeout(t);
   }, [input]);
-  const res = useApi("/shops", { q }, !q);
+  const res = useApi("/shops", { q, nothreads }, !q);
   const withData = new Set(meta.cities.map((c) => c.city));
   const empty = meta.regions.filter((r) => !withData.has(r.name)).map((r) => r.name).sort(byGeo());
   const geoCities = [...meta.cities].sort(byGeo((c) => c.city));
@@ -87,7 +87,7 @@ function Home({ meta, onCity }) {
             <>
               <p className="sub">找到 {res.data.count} 家</p>
               {res.data.count > 0 && (
-                <CardList key={q} shops={res.data.shops} showPlace style={{ marginBottom: 20 }} />
+                <CardList key={`${q}|${nothreads}`} shops={res.data.shops} showPlace style={{ marginBottom: 20 }} />
               )}
             </>
           )}
@@ -123,9 +123,9 @@ function City({ meta, city, onDistrict }) {
 }
 
 // 區：篩選＋店家卡片（篩選與數量都由資料庫算）
-function District({ meta, view, setFilter }) {
+function District({ meta, view, setFilter, nothreads }) {
   const res = useApi("/shops", {
-    city: view.city, district: view.district, cat: view.cat, meal: view.meal, price: view.price, sort: view.sort, facets: 1,
+    city: view.city, district: view.district, cat: view.cat, meal: view.meal, price: view.price, sort: view.sort, nothreads, facets: 1,
   });
   const d = res.data;
   if (!d) return <><h2>{view.city} {view.district}</h2><Status state={res} /></>;
@@ -181,7 +181,7 @@ function District({ meta, view, setFilter }) {
         <p className="sub">此區尚無資料。</p>
       )}
       {d.count > 0 ? (
-        <CardList key={[view.cat, view.meal, view.price, view.sort].join("|")} shops={d.shops} />
+        <CardList key={[view.cat, view.meal, view.price, view.sort, nothreads].join("|")} shops={d.shops} />
       ) : (
         f.total > 0 && <p className="sub">沒有符合篩選的店家。把料理、時段或人均改回「全部」，就會看到本區所有店家。</p>
       )}
@@ -189,15 +189,16 @@ function District({ meta, view, setFilter }) {
   );
 }
 
-const Panel = forwardRef(function Panel({ meta, view, onHome, onCity, onDistrict, setFilter }, ref) {
+const Panel = forwardRef(function Panel({ meta, view, nothreads, toggle, onHome, onCity, onDistrict, setFilter }, ref) {
   const key = `${view.city || ""}|${view.district || ""}`;
   return (
     <main className="panel" ref={ref} aria-live="polite">
+      {toggle}
       <div className="fade" key={key}>
         {view.city && <Crumbs view={view} onHome={onHome} onCity={() => onCity(view.city)} />}
-        {!view.city && <Home meta={meta} onCity={onCity} />}
+        {!view.city && <Home meta={meta} onCity={onCity} nothreads={nothreads} />}
         {view.city && !view.district && <City meta={meta} city={view.city} onDistrict={onDistrict} />}
-        {view.city && view.district && <District meta={meta} view={view} setFilter={setFilter} />}
+        {view.city && view.district && <District meta={meta} view={view} setFilter={setFilter} nothreads={nothreads} />}
       </div>
     </main>
   );
