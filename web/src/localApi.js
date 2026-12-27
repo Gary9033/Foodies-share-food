@@ -1,23 +1,65 @@
-// 在瀏覽器裡實作原本的 /api：第一次呼叫時下載 data.json（整份店家資料），之後的篩選、計數、拉霸都在本機算。
-// 回傳格式與 server/api.js 相同，元件不需要知道資料從哪來。
-let datasetPromise = null;
+// 在瀏覽器裡實作原本的 /api，篩選、計數、拉霸都在本機算。回傳格式與 server/api.js 相同，但 /shops 和 /slot 系列
+// 的店家一開始只有篩選欄位；要顯示卡片前先用 hydrate() 載入照片、地址、菜價等內容。資料檔怎麼切見 server/site-files.js。
+const cache = new Map();
 
-// 補回 data.json 省略的欄位（見 server/api.js 的 slim）
+function load(name) {
+  if (!cache.has(name)) {
+    const version = document.querySelector('meta[name="data-version"]')?.content;
+    const p = fetch(`${import.meta.env.BASE_URL}data/${version}/${name}`).catch(() => { throw new Error("連線失敗，請檢查網路"); }).then((res) => {
+      if (!res.ok) throw new Error(`載入資料失敗（${res.status}）`);
+      // 網站更新後舊版的檔案會消失，主機改回首頁的 HTML
+      if (!res.headers.get("content-type")?.includes("json")) throw new Error("網站資料剛更新過，請重新整理頁面");
+      return res.json();
+    });
+    p.catch(() => cache.delete(name)); // 失敗的不留，下次可以重試
+    cache.set(name, p);
+  }
+  return cache.get(name);
+}
+
+let datasetPromise = null;
+function loadDataset() {
+  datasetPromise ??= load("index.json").then(({ meta, featured, rows }) => ({
+    meta, featured: featured.map(restore), shops: rows.map((r) => unpack(r, meta)),
+  })).catch((err) => { datasetPromise = null; throw err; });
+  return datasetPromise;
+}
+
+// 欄位順序同 site-files.js 的 rows
+function unpack([id, area, name, cat, grating, gcount, band, meals, promo, chunk], meta) {
+  const { city, district } = meta.districts[area];
+  return {
+    id, city, district, name, category: meta.categories[cat], grating: grating || null, gcount: gcount || null,
+    avgBand: band || null, meals: meta.meals.filter((_, i) => meals & (1 << i)), promo: promo ? true : null, chunk,
+  };
+}
+
+// 補回資料檔省略的欄位（見 server/api.js 的 slim）
 function restore(s) {
   s.foodies ??= [];
   s.meals ??= [];
   s.priceLinks ??= [];
   s.gmaps ??= "https://www.google.com/maps/search/?api=1&query=" +
     encodeURIComponent([s.name, s.city, s.district === "其他" ? "" : s.district].join(" ").trim());
-  s._s ??= [s.name, s.type, s.note, s.city, s.district, s.dish, ...s.foodies].filter(Boolean).join("").toLowerCase();
+  s.full = true;
+  return s;
 }
 
-function loadDataset() {
-  datasetPromise ??= fetch(import.meta.env.BASE_URL + "data.json").then((res) => {
-    if (!res.ok) throw new Error(`載入資料失敗（${res.status}）`);
-    return res.json();
-  }).then((d) => { d.shops.forEach(restore); return d; }).catch((err) => { datasetPromise = null; throw err; });
-  return datasetPromise;
+// 載入這些店的完整內容，直接補進原本的物件
+export async function hydrate(shops) {
+  const need = shops.filter((s) => !s.full);
+  const parts = await Promise.all([...new Set(need.map((s) => s.chunk))].map((n) => load(`s/${n}.json`)));
+  const byId = new Map(parts.flat().map((s) => [s.id, s]));
+  for (const s of need) restore(Object.assign(s, byId.get(s.id)));
+  return shops;
+}
+
+let searchReady = null;
+function loadSearch(shops) {
+  searchReady ??= load("search.json").then((texts) => {
+    shops.forEach((s, i) => { s._s = [s.name, s.city, s.district].join("").toLowerCase() + texts[i]; });
+  }).catch((err) => { searchReady = null; throw err; });
+  return searchReady;
 }
 
 const str = (x) => (typeof x === "string" ? x.trim() : x == null ? "" : String(x));
@@ -78,13 +120,16 @@ function sample(list, n) {
   return a.slice(0, n);
 }
 
+const REEL_FILES = 4;
 const light = (s) => ({ id: s.id, name: s.name, img: s.img });
 
 export async function localApi(path, params = {}) {
-  const { meta, shops } = await loadDataset();
+  const { meta, featured, shops } = await loadDataset();
   if (path === "/meta") return meta;
+  if (path === "/featured") return featured;
 
   const f = filtersFrom(params);
+  if (f.q) await loadSearch(shops);
   const hit = shops.filter(matcher(f));
 
   if (path === "/shops") {
@@ -108,6 +153,7 @@ export async function localApi(path, params = {}) {
   if (one) {
     const shop = shops.find((s) => s.id === Number(one[1]));
     if (!shop) throw new Error(`API ${path} 失敗（404）`);
+    await hydrate([shop]);
     return shop;
   }
 
@@ -117,7 +163,11 @@ export async function localApi(path, params = {}) {
     if (!hit.length) return { pick: null };
     const [pick] = sample(hit, 1);
     const [decoy] = sample(hit.filter((s) => s.id !== pick.id), 1);
-    return { pick, decoy: decoy ? light(decoy) : null, reel: sample(hit, 24).map(light) };
+    // 輪播要有照片：只從少數幾個檔案裡挑店，免得為了 24 張圖下載 24 個檔
+    const near = new Set([pick, ...sample(hit, REEL_FILES)].map((s) => s.chunk));
+    const reel = sample(hit.filter((s) => near.has(s.chunk)), 24);
+    await hydrate([pick, ...(decoy ? [decoy] : []), ...reel]);
+    return { pick, decoy: decoy ? light(decoy) : null, reel: reel.map(light) };
   }
 
   throw new Error(`API ${path} 失敗（404）`);

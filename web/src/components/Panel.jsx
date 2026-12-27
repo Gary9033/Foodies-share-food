@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useState } from "react";
-import { useApi, bandLabel } from "../api.js";
+import { useApi, hydrate, bandLabel } from "../api.js";
 import ShopCard from "./ShopCard.jsx";
 import { byGeo } from "../cityOrder.js";
 
@@ -21,16 +21,35 @@ function Chip({ selected, onClick, children, n }) {
   );
 }
 
-// 店家卡片分批顯示，一次畫幾百張會卡。條件改變時用 key 重設
+// 店家卡片分批顯示，要顯示的那批才載入完整內容。條件改變時用 key 重設
 const PAGE = 48;
 function CardList({ shops, showPlace, style }) {
-  const [n, setN] = useState(PAGE);
+  const [want, setWant] = useState(PAGE); // 想看到第幾家
+  const [, redraw] = useState(0);
+  const [error, setError] = useState(null);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setError(null);
+    hydrate(shops.slice(0, want)).then(() => live && redraw((x) => x + 1), (e) => live && setError(e));
+    return () => { live = false; };
+  }, [shops, want, retry]);
+  // 內容已載入到第幾家：直接看店家物件，名單換掉時才不會拿舊的進度去畫還沒載入的店
+  const gap = shops.slice(0, want).findIndex((s) => !s.full);
+  const n = gap < 0 ? want : Math.floor(gap / PAGE) * PAGE;
   const rest = shops.length - n;
+  const loading = n < want && !error;
+  if (!n && loading) return <p className="status-msg">載入店家內容中…</p>;
   return (
     <div style={style}>
+      {error && (
+        <p className="status-msg error">{error.message} <button type="button" className="act" onClick={() => setRetry(retry + 1)}>再試一次</button></p>
+      )}
       <div className="cards">{shops.slice(0, n).map((s) => <ShopCard key={s.id} shop={s} showPlace={showPlace} />)}</div>
-      {rest > 0 && (
-        <button type="button" className="show-all" onClick={() => setN(n + PAGE)}>再看 {Math.min(PAGE, rest)} 家（還有 {rest} 家）</button>
+      {n > 0 && rest > 0 && !error && (
+        <button type="button" className="show-all" disabled={loading} onClick={() => setWant(n + PAGE)}>
+          {loading ? "載入中…" : `再看 ${Math.min(PAGE, rest)} 家（還有 ${rest} 家）`}
+        </button>
       )}
     </div>
   );

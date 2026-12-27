@@ -1,6 +1,6 @@
 <h1 align="center">台灣 Foodie 美食地圖</h1>
 
-<p align="center">110 位美食 foodie 推薦的 13,226 家店，用地圖挑縣市、用拉霸機決定今天吃什麼。</p>
+<p align="center">110 位美食 foodie 推薦的 13,199 家店，用地圖挑縣市、用拉霸機決定今天吃什麼。</p>
 
 <p align="center">
   <a href="https://foodies-share-food.a34434258.workers.dev">
@@ -78,7 +78,7 @@ docker compose up -d
 
 ### 放上 Cloudflare（免費、不需要伺服器）
 
-網站可以打包成純靜態檔案：店家資料是一個 `data.json`（壓縮後約 0.5 MB），篩選和拉霸都在瀏覽器裡算，所以 Cloudflare Workers 或 Pages 的免費方案就能跑，沒有流量額度問題。
+網站可以打包成純靜態檔案：打開網站只先下載精簡索引（壓縮後約 0.3 MB），店家內容看到時才分區載入，篩選和拉霸都在瀏覽器裡算，所以 Cloudflare Workers 或 Pages 的免費方案就能跑，沒有流量額度問題。
 
 **從 GitHub 自動部署**：fork 這個 repo，到 Cloudflare 後台選 Workers & Pages → Create → Import a repository，選你的 fork，然後設定：
 
@@ -95,7 +95,7 @@ docker compose up -d
 ```bash
 npm install
 npm run fetch-data
-npm run build:static   # 產生 dist/：網頁 + data.json + 照片
+npm run build:static   # 產生 dist/：網頁 + 資料檔 + 照片
 npx wrangler login     # 第一次才需要
 npx wrangler deploy
 ```
@@ -136,7 +136,7 @@ npm run prices   # 讀根目錄最新日期的「*價格清單*.xlsx」：更新
 | 資料夾 | 內容 |
 |---|---|
 | `server/` | Express 伺服器，用 Node 內建的 `node:sqlite` 讀資料庫（不需編譯任何套件），提供 `/data.json` 與 `/api` |
-| `web/` | React + Vite 前端；`src/localApi.js` 載入 `data.json` 後在瀏覽器裡篩選 |
+| `web/` | React + Vite 前端；`src/localApi.js` 載入索引後在瀏覽器裡篩選，店家內容用到才載入 |
 | `scripts/` | 匯入、更新價格、下載資料、靜態打包、產生 README 地圖的腳本 |
 | `data/` | `food.db` 與 `images/`，由 `fetch-data` 或 `import` 產生，不進 git |
 
@@ -145,7 +145,7 @@ npm run prices   # 讀根目錄最新日期的「*價格清單*.xlsx」：更新
 
 | 表 | 內容 |
 |---|---|
-| `shops` | 13,226 家店（其中 11,830 家由價格清單新增，`from_excel = 1`，照片用 Excel「圖片網址」欄的網路圖）：縣市、區、店名、類型、料理分類 `category`、Google 星數、五星活動、照片檔名、實際價格（招牌菜 `dish`/`dish_price`、人均 `avg_price`、分級 `avg_band`、來源…） |
+| `shops` | 13,199 家店（其中 11,828 家由價格清單新增，`from_excel = 1`，照片用 Excel「圖片網址」欄的網路圖）：縣市、區、店名、類型、料理分類 `category`、Google 星數、五星活動、照片檔名、實際價格（招牌菜 `dish`/`dish_price`、人均 `avg_price`、分級 `avg_band`、來源…） |
 | `foodies` | 110 位 foodie：handle、排名、追蹤數、備註；價格清單 Excel 有「foodie名單」工作表時，以它整份取代並依追蹤數重排 |
 | `shop_foodies` | 店家 ↔ 推薦的 foodie（多對多） |
 | `regions` | 縣市地圖 SVG 路徑與標籤位置（`path` 為 NULL 的是尚無資料的離島） |
@@ -155,7 +155,7 @@ npm run prices   # 讀根目錄最新日期的「*價格清單*.xlsx」：更新
 <details>
 <summary><strong>API</strong></summary>
 
-網站本身只用 `/data.json`（全部店家 + 首頁資料，由 `buildDataset` 產生），下面的 `/api` 只在 Node 版提供，給想自己串接資料的人用。`web/src/localApi.js` 在瀏覽器裡實作了同樣的查詢，回傳格式相同。
+網站本身用 `/data/<版本>/` 底下的分檔（見 `server/site-files.js`）。`/data.json`（全部店家 + 首頁資料）給想自己串接資料的人用；下面的 `/api` 只在 Node 版提供。`web/src/localApi.js` 在瀏覽器裡實作了同樣的查詢，回傳格式相同。
 
 | 路徑 | 說明 |
 |---|---|

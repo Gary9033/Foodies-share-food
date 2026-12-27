@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { localApi } from "./localApi.js";
 
+export { hydrate } from "./localApi.js";
+
 function qs(params) {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== "" && v != null) p.set(k, v);
