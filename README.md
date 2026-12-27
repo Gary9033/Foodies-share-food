@@ -161,7 +161,7 @@ npm run prices   # 讀根目錄最新日期的「*價格清單*.xlsx」：更新
 |---|---|
 | `GET /data.json` | 整份資料：`meta`（同 `/api/meta`）與 `shops`（全部店家） |
 | `GET /api/meta` | 統計、縣市／區筆數、地圖、foodie 名單、料理分類 |
-| `GET /api/shops?city=&district=&q=&cat=&meal=&price=&star=&nothreads=1&sort=rating&facets=1` | 店家列表（`facets=1` 附料理／時段／人均分級數量；`meal=早餐`、`午餐`、`晚餐` 或 `none`（時段不明）；`price=1..4` 或 `none` 依實際人均分級；`nothreads=1` 隱藏只有 Threads 推薦的店） |
+| `GET /api/shops?city=&district=&q=&cat=&meal=&price=&star=&sort=rating&facets=1` | 店家列表（`facets=1` 附料理／時段／人均分級數量；`meal=早餐`、`午餐`、`晚餐` 或 `none`（時段不明）；`price=1..4` 或 `none` 依實際人均分級） |
 | `GET /api/shops/:id` | 單一店家 |
 | `GET /api/slot?…` | 拉霸機：符合條件的店數 |
 | `GET /api/slot/spin?…` | 拉霸機：抽一家（必中） |

@@ -52,7 +52,7 @@ function Bulbs() {
   );
 }
 
-export default function SlotMachine({ meta, nothreads, toggle }) {
+export default function SlotMachine({ meta }) {
   const [slot, setSlot] = useState({ city: "", district: "", cat: "", meal: "", price: "", star: "" });
   const [phase, setPhase] = useState("idle"); // idle | spinning | tease | win
   const [strips, setStrips] = useState([[null], [null], [null]]);
@@ -65,7 +65,7 @@ export default function SlotMachine({ meta, nothreads, toggle }) {
   const leverRef = useRef(null);
   const running = useRef([]);
   const timers = useRef([]);
-  const pool = useApi("/slot", { ...slot, nothreads });
+  const pool = useApi("/slot", slot);
   const count = pool.data?.count ?? 0;
   const spinning = phase === "spinning" || phase === "tease";
 
@@ -121,7 +121,7 @@ export default function SlotMachine({ meta, nothreads, toggle }) {
     setError(null);
     let r;
     try {
-      r = await api("/slot/spin", { ...slot, nothreads });
+      r = await api("/slot/spin", slot);
     } catch (e) {
       setError(e.message); return;
     }
@@ -224,8 +224,6 @@ export default function SlotMachine({ meta, nothreads, toggle }) {
           <CoinOpts value={slot.star} opts={STAR_OPTS} onPick={(v) => set({ star: v })} />
         </div>
       </div>
-
-      {toggle}
 
       <div className={`machine is-${phase}`}>
         <div className="cabinet">

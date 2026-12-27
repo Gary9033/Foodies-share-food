@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useState } from "react";
-import { useApi, hydrate, bandLabel } from "../api.js";
-import ShopCard from "./ShopCard.jsx";
+import { useApi, bandLabel } from "../api.js";
+import ShopList from "./ShopList.jsx";
 import { byGeo } from "../cityOrder.js";
 
 function Crumbs({ view, onHome, onCity }) {
@@ -21,40 +21,6 @@ function Chip({ selected, onClick, children, n }) {
   );
 }
 
-// 店家卡片分批顯示，要顯示的那批才載入完整內容。條件改變時用 key 重設
-const PAGE = 48;
-function CardList({ shops, showPlace, style }) {
-  const [want, setWant] = useState(PAGE); // 想看到第幾家
-  const [, redraw] = useState(0);
-  const [error, setError] = useState(null);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setError(null);
-    hydrate(shops.slice(0, want)).then(() => live && redraw((x) => x + 1), (e) => live && setError(e));
-    return () => { live = false; };
-  }, [shops, want, retry]);
-  // 內容已載入到第幾家：直接看店家物件，名單換掉時才不會拿舊的進度去畫還沒載入的店
-  const gap = shops.slice(0, want).findIndex((s) => !s.full);
-  const n = gap < 0 ? want : Math.floor(gap / PAGE) * PAGE;
-  const rest = shops.length - n;
-  const loading = n < want && !error;
-  if (!n && loading) return <p className="status-msg">載入店家內容中…</p>;
-  return (
-    <div style={style}>
-      {error && (
-        <p className="status-msg error">{error.message} <button type="button" className="act" onClick={() => setRetry(retry + 1)}>再試一次</button></p>
-      )}
-      <div className="cards">{shops.slice(0, n).map((s) => <ShopCard key={s.id} shop={s} showPlace={showPlace} />)}</div>
-      {n > 0 && rest > 0 && !error && (
-        <button type="button" className="show-all" disabled={loading} onClick={() => setWant(n + PAGE)}>
-          {loading ? "載入中…" : `再看 ${Math.min(PAGE, rest)} 家（還有 ${rest} 家）`}
-        </button>
-      )}
-    </div>
-  );
-}
-
 function Status({ state }) {
   if (state.error) return <p className="status-msg error">{state.error.message}</p>;
   if (state.loading && !state.data) return <p className="status-msg">載入中…</p>;
@@ -62,14 +28,14 @@ function Status({ state }) {
 }
 
 // 首頁：搜尋＋縣市列表
-function Home({ meta, onCity, nothreads }) {
+function Home({ meta, onCity, onPick }) {
   const [input, setInput] = useState("");
   const [q, setQ] = useState("");
   useEffect(() => {
     const t = setTimeout(() => setQ(input.trim()), 200);
     return () => clearTimeout(t);
   }, [input]);
-  const res = useApi("/shops", { q, nothreads }, !q);
+  const res = useApi("/shops", { q }, !q);
   const withData = new Set(meta.cities.map((c) => c.city));
   const empty = meta.regions.filter((r) => !withData.has(r.name)).map((r) => r.name).sort(byGeo());
   const geoCities = [...meta.cities].sort(byGeo((c) => c.city));
@@ -87,7 +53,7 @@ function Home({ meta, onCity, nothreads }) {
             <>
               <p className="sub">找到 {res.data.count} 家</p>
               {res.data.count > 0 && (
-                <CardList key={`${q}|${nothreads}`} shops={res.data.shops} showPlace style={{ marginBottom: 20 }} />
+                <ShopList key={q} shops={res.data.shops} showPlace onDistrict={onPick} />
               )}
             </>
           )}
@@ -122,10 +88,10 @@ function City({ meta, city, onDistrict }) {
   );
 }
 
-// 區：篩選＋店家卡片（篩選與數量都由資料庫算）
-function District({ meta, view, setFilter, nothreads }) {
+// 區：篩選＋店家列表（篩選與數量都由資料庫算）
+function District({ meta, view, setFilter }) {
   const res = useApi("/shops", {
-    city: view.city, district: view.district, cat: view.cat, meal: view.meal, price: view.price, sort: view.sort, nothreads, facets: 1,
+    city: view.city, district: view.district, cat: view.cat, meal: view.meal, price: view.price, sort: view.sort, facets: 1,
   });
   const d = res.data;
   if (!d) return <><h2>{view.city} {view.district}</h2><Status state={res} /></>;
@@ -181,7 +147,7 @@ function District({ meta, view, setFilter, nothreads }) {
         <p className="sub">此區尚無資料。</p>
       )}
       {d.count > 0 ? (
-        <CardList key={[view.cat, view.meal, view.price, view.sort, nothreads].join("|")} shops={d.shops} />
+        <ShopList key={[view.cat, view.meal, view.price, view.sort].join("|")} shops={d.shops} />
       ) : (
         f.total > 0 && <p className="sub">沒有符合篩選的店家。把料理、時段或人均改回「全部」，就會看到本區所有店家。</p>
       )}
@@ -189,16 +155,15 @@ function District({ meta, view, setFilter, nothreads }) {
   );
 }
 
-const Panel = forwardRef(function Panel({ meta, view, nothreads, toggle, onHome, onCity, onDistrict, setFilter }, ref) {
+const Panel = forwardRef(function Panel({ meta, view, onHome, onCity, onDistrict, onPick, setFilter }, ref) {
   const key = `${view.city || ""}|${view.district || ""}`;
   return (
     <main className="panel" ref={ref} aria-live="polite">
-      {toggle}
       <div className="fade" key={key}>
         {view.city && <Crumbs view={view} onHome={onHome} onCity={() => onCity(view.city)} />}
-        {!view.city && <Home meta={meta} onCity={onCity} nothreads={nothreads} />}
+        {!view.city && <Home meta={meta} onCity={onCity} onPick={onPick} />}
         {view.city && !view.district && <City meta={meta} city={view.city} onDistrict={onDistrict} />}
-        {view.city && view.district && <District meta={meta} view={view} setFilter={setFilter} nothreads={nothreads} />}
+        {view.city && view.district && <District meta={meta} view={view} setFilter={setFilter} />}
       </div>
     </main>
   );

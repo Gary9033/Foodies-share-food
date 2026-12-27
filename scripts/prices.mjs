@@ -108,7 +108,6 @@ const COLUMNS = {
   price_note: "TEXT",
   img_url: "TEXT",         // Excel「圖片網址」：沒有照片檔的店用這張網路圖
   img_url_src: "TEXT",     // Excel「圖片來源連結」
-  threads_only: "INTEGER", // 1 = 只有脆（Threads）貼文推薦，沒有任何 foodie 推薦
   photo_hidden: "INTEGER", // 1 = 照片檔不是店家圖（scripts/photo-overrides.json），不顯示
   from_excel: "INTEGER",   // 1 = 由價格清單新增的店
 };
@@ -169,7 +168,6 @@ export function applyPrices(db, file) {
   const unmatched = [];
   const seen = new Set();
   const handlesOf = (r) => (O.foodie < 0 || missing(r[O.foodie]) ? [] : String(r[O.foodie]).split(/[\s,、，]+/).filter((h) => h.startsWith("@")));
-  const threadsOnly = (r) => (O.foodie >= 0 && /threads/i.test(r[O.foodie] ?? "") && !handlesOf(r).length ? 1 : null);
   const removed = dropMissing();
 
   db.exec("BEGIN");
@@ -192,7 +190,7 @@ export function applyPrices(db, file) {
     upd.run(
       get("招牌菜"), get("價格"), get("人均"), get("人均依據"), lo, hi, bandOf(lo, hi),
       get("價格來源"), get("來源連結"), get("查證日期"), r[C.狀態] ?? null, get("備註"),
-      url(O.圖片), url(O.圖片來源), threadsOnly(r),
+      url(O.圖片), url(O.圖片來源),
       id,
     );
     extra.run(O.地點 >= 0 && !missing(r[O.地點]) ? String(r[O.地點]).trim() : null, r[C.狀態] === "暫時關閉" ? 1 : 0, id);

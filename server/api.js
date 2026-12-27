@@ -72,19 +72,17 @@ export function toShop(r) {
     promoSrc: r.promo_src,
     promoWhen: r.promo_when,
     promoChecked: r.promo_checked,
-    threads: r.threads_only || null,
     foodies: JSON.parse(r.foodies_json),
   };
 }
 
 // 首頁需要的東西：統計、縣市、區、地圖、foodie 名單、料理分類（/api/meta 與 /data.json 共用）
-export function buildMeta(db, { nothreads = false } = {}) {
-  const scope = nothreads ? "WHERE threads_only IS NULL" : ""; // 只影響縣市／區的家數
+export function buildMeta(db) {
   const all = (sql) => db.prepare(sql).all();
   const total = db.prepare("SELECT COUNT(*) n FROM shops").get().n;
-  const cities = all(`SELECT city, COUNT(*) AS count FROM shops ${scope} GROUP BY city ORDER BY count DESC, MIN(id)`);
+  const cities = all("SELECT city, COUNT(*) AS count FROM shops GROUP BY city ORDER BY count DESC, MIN(id)");
   const districts = all(
-    `SELECT city, district, COUNT(*) AS count FROM shops ${scope} GROUP BY city, district ORDER BY city, count DESC, MIN(id)`);
+    "SELECT city, district, COUNT(*) AS count FROM shops GROUP BY city, district ORDER BY city, count DESC, MIN(id)");
   const cols = new Set(db.prepare("PRAGMA table_info(shops)").all().map((c) => c.name));
   const shown = cols.has("photo_hidden") ? "(image IS NOT NULL AND photo_hidden IS NULL) OR img_url IS NOT NULL" : "image IS NOT NULL";
   const counts = db.prepare(`SELECT
@@ -93,8 +91,7 @@ export function buildMeta(db, { nothreads = false } = {}) {
       SUM(grating IS NOT NULL)    AS withRating,
       SUM(avg_band IS NOT NULL)   AS withAvgPrice,
       SUM(dish_price IS NOT NULL) AS withDishPrice,
-      SUM(promo IS NOT NULL)      AS withPromo,
-      SUM(threads_only IS NOT NULL) AS threadsOnly
+      SUM(promo IS NOT NULL)      AS withPromo
     FROM shops`).get();
   // 由實際價格清單（Excel）新增的店；舊資料庫沒有 from_excel 欄位時算 0
   const hasFromExcel = db.prepare("PRAGMA table_info(shops)").all().some((c) => c.name === "from_excel");
@@ -152,7 +149,6 @@ function buildWhere(f, skip = []) {
     else if (f.star === "48") c.push("s.grating >= 4.8");
     else if (f.star === "promo") c.push("s.promo IS NOT NULL");
   }
-  if (use("nothreads")) c.push("s.threads_only IS NULL");
   return { sql: c.length ? "WHERE " + c.join(" AND ") : "", params: p };
 }
 
@@ -174,7 +170,6 @@ function filtersFrom(query) {
     meal: str(query.meal),
     price: str(query.price),
     star: str(query.star),
-    nothreads: str(query.nothreads),
   };
 }
 
@@ -189,9 +184,9 @@ export function createApi(db) {
   const get = (sql, params = []) => db.prepare(sql).get(...params);
 
   // 一次載入首頁需要的東西：統計、縣市、區、地圖、foodie 名單
-  router.get("/meta", (req, res) => res.json(buildMeta(db, { nothreads: !!str(req.query.nothreads) })));
+  router.get("/meta", (_req, res) => res.json(buildMeta(db)));
 
-  // 店家列表：?city=&district=&q=&cat=&meal=&price=&star=&nothreads=1&sort=rating&facets=1
+  // 店家列表：?city=&district=&q=&cat=&meal=&price=&star=&sort=rating&facets=1
   router.get("/shops", (req, res) => {
     const f = filtersFrom(req.query);
     const w = buildWhere(f);

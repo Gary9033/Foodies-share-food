@@ -115,12 +115,42 @@ h1,h2,h3{margin:0}
 .chip.off{color:var(--muted);cursor:default;background:transparent;border-style:dashed}
 .chip.sel-chip{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .chip.sel-chip .n{color:inherit;opacity:.75}
-.threads-toggle{display:flex;align-items:flex-start;gap:10px;width:fit-content;min-height:44px;padding:10px 0;cursor:pointer;font-weight:700}
-.threads-toggle input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--red);cursor:pointer}
-.threads-toggle .hint{display:block;color:var(--muted);font-weight:400;font-size:.85rem}
 .group-label{font-size:.9rem;color:var(--ink);margin:20px 0 10px;font-weight:700}
 .group-label:first-of-type{margin-top:0}
 .filters{display:grid;gap:4px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+
+/* 篩選：標題放左邊，一排條件佔一行 */
+.filters{grid-template-columns:auto minmax(0,1fr);gap:10px 14px}
+.filters .group-label{margin:0;line-height:34px}
+.filters .chips{gap:6px}
+.filters .chip{min-height:34px;padding:0 12px;font-size:.9rem;white-space:nowrap;flex:none}
+
+/* ---------- 店家列表：像菜單一行一家，點開看完整卡片 ---------- */
+.shop-list{scroll-margin-top:16px;margin-bottom:20px}
+.shop-list:focus{outline:none}
+.rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));column-gap:24px;transition:opacity 150ms ease}
+.rows[aria-busy="true"]{opacity:.5}
+.rows li{border-bottom:1px solid var(--line);min-width:0}
+.shop-row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center;width:100%;height:100%;
+  padding:12px 0;border:0;background:none;text-align:left}
+.row-photo{display:grid;place-items:center;width:104px;height:104px;border-radius:10px;overflow:hidden;background:var(--red-soft);
+  color:var(--red-ink);font-size:.8rem;font-weight:700;text-align:center}
+.row-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.row-body{display:flex;flex-direction:column;gap:3px;min-width:0}
+.row-name{font-weight:700;font-size:1.05rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color 150ms ease}
+.row-kind{color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-kind b{color:var(--red-ink);margin-left:8px}
+.shop-row .score b{font-size:1.1rem}
+.row-dish{display:flex;gap:10px;font-size:.9rem;min-width:0}
+.row-dish span{min-width:3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-dish b{flex:0 0 auto;max-width:calc(100% - 3em - 10px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:hover){.shop-row:hover .row-name{color:var(--red-ink)}}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;font-size:.92rem;color:var(--muted)}
+.pager button{min-height:44px;padding:0 20px;border:1.5px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font-weight:700;white-space:nowrap}
+.pager button:disabled{opacity:.3;cursor:default}
+@media (hover:hover){.pager button:not(:disabled):hover{background:var(--ink);color:var(--surface)}}
+.pager select{min-height:40px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
+.retry{border:1px solid var(--line);border-radius:10px;background:none;min-height:40px;padding:0 14px}
 
 /* ---------- 店家卡片 ---------- */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
@@ -200,22 +230,26 @@ h1,h2,h3{margin:0}
 /* ---------- foodie 名單 ---------- */
 section.info{margin-top:40px}
 section.info > h2{font-family:"Noto Serif TC",serif;font-size:1.6rem;margin-bottom:16px}
-.foodies{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.foodie{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;background:var(--surface);
-  display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:start;align-content:start}
-.foodie .rank{color:var(--red);font-weight:900;font-family:"Noto Serif TC",serif;grid-row:1;font-size:1.05rem;min-width:2.2em;line-height:1.5}
-.foodie .handle{grid-column:2;background:none;padding:0;font-weight:700;word-break:break-all;line-height:1.5}
-.foodie .fans{grid-column:2;color:var(--muted);font-size:.85rem}
-.foodie p{grid-column:1/-1;margin:6px 0 0;font-size:.85rem;color:var(--muted)}
+.info-sub{color:var(--muted);margin:-10px 0 12px;font-size:.95rem}
+.foodies{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));column-gap:32px;align-items:start}
+.foodie{border-bottom:1px solid var(--line);min-width:0}
+.foodie summary,.foodie.plain{display:flex;align-items:center;gap:8px;min-height:44px}
+.foodie summary{cursor:pointer;list-style:none}
+.foodie summary::-webkit-details-marker{display:none}
+.foodie .rank{color:var(--red);font-weight:900;font-family:"Noto Serif TC",serif;flex:none;width:2em}
+.foodie .handle{background:none;padding:0;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foodie .fans{margin-left:auto;flex:none;color:var(--muted);font-size:.88rem}
+.foodie p{margin:0 0 12px;font-size:.88rem;color:var(--muted);overflow-wrap:anywhere}
 .show-all{display:block;margin:14px auto 0;min-height:44px;padding:0 24px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;font-weight:700}
 @media (hover:hover){.show-all:hover{background:var(--ink);color:var(--surface)}}
 .extra-title{font-family:"Noto Serif TC",serif;font-size:1.15rem;margin:22px 0 2px}
 .extra-note{margin:0 0 10px;font-size:.9rem;color:var(--muted)}
-.method{margin-top:24px;color:var(--muted);font-size:.92rem;background:var(--surface);border:1px solid var(--line);
-  border-radius:var(--radius-lg);padding:20px 22px}
-.method h2{font-family:"Noto Serif TC",serif;font-size:1.25rem;color:var(--ink);margin:0 0 10px!important}
-.method ul{padding-left:1.2em;margin:0}
-.method li{margin-bottom:8px}
+.method{margin-top:36px}
+.method h2{font-family:"Noto Serif TC",serif;font-size:1.25rem;margin-bottom:8px}
+.method details{border-bottom:1px solid var(--line)}
+.method details:last-child{border-bottom:0}
+.method summary{cursor:pointer;font-weight:700;padding:10px 0}
+.method p{max-width:46em;margin:0 0 16px;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
 .method b{color:var(--ink)}
 
 /* ---------- 資料說明、頁尾 ---------- */
@@ -243,6 +277,11 @@ footer{color:var(--muted);font-size:.82rem;margin:28px 0 48px;text-align:center}
 }
 @media (max-width:620px){
   .cards{grid-template-columns:1fr}
+  /* 手機：每排條件左右滑，不往下堆 */
+  .filters .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding:2px 16px 2px 2px}
+  .filters .chip{min-height:40px}
+  .filters .group-label{line-height:44px}
+  .pager button{padding:0 14px}
 }
 
 
@@ -305,7 +344,7 @@ footer{color:var(--muted);font-size:.82rem;margin:28px 0 48px;text-align:center}
   .tile:hover{transform:translateY(-8px) rotate(-.8deg);box-shadow:var(--shadow-lift)}
   .tile:hover .tile-photo img{transform:scale(1.12)}
   .tile:hover .tile-name{color:var(--red-ink)}
-  .foodie:hover{border-color:var(--red)}
+  .foodie summary:hover .handle{color:var(--red-ink)}
 }
 /* 按壓放在懸停後面，才會蓋過懸停的浮起 */
 .btn:active,.chip:not(.off):active,.coin-opt:active,.act:active,.show-all:active,
