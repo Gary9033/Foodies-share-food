@@ -88,7 +88,7 @@ export default function App() {
           <Lede stats={m.stats} />
           <Stats stats={m.stats} />
         </details>
-        <footer>地圖縣市界線由公開行政區界資料簡化繪製；澎湖、金門、連江尚無資料，未畫入主島圖。星數與價格會變動，出發前請以 Google Maps 和店家公告為準。</footer>
+        <footer>地圖縣市界線由公開行政區界資料簡化繪製；澎湖、金門、連江未畫入主島圖，有店家的離島可從縣市列表點選。星數與價格會變動，出發前請以 Google Maps 和店家公告為準。</footer>
       </div>
     </>
   );

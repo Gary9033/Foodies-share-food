@@ -14,6 +14,7 @@ import { pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { ROOT, DB_PATH } from "../server/paths.js";
 import { categoryOf } from "../server/categories.js";
+import { cleanRows } from "./clean-rows.mjs";
 
 // 人均分級（和原本 $～$$$$ 的級距相同）
 export const AVG_BANDS = [200, 600, 1500];
@@ -126,7 +127,8 @@ function bandOf(lo, hi) {
 }
 
 export function applyPrices(db, file) {
-  const [header, ...rows] = readSheet(file);
+  const [header, ...rawRows] = readSheet(file);
+  const { rows, stats: cleaned } = cleanRows(header, rawRows);
   const col = (name) => {
     const i = header.indexOf(name);
     if (i < 0) throw new Error(`價格清單缺少「${name}」欄`);
@@ -157,7 +159,10 @@ export function applyPrices(db, file) {
     promo, search_text, from_excel) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)`);
   const insSF = db.prepare("INSERT OR IGNORE INTO shop_foodies VALUES (?,?,?)");
   const opt = (n) => header.indexOf(n); // 選用欄位，沒有就是 -1
-  const O = { 圖片: opt("圖片網址"), 圖片來源: opt("圖片來源連結"), 料理: opt("料理"), foodie: opt("foodie來源"), 星數: opt("Google星數"), 評論數: opt("Google評論數"), 五星: opt("五星/打卡送") };
+  const O = { 圖片: opt("圖片網址"), 圖片來源: opt("圖片來源連結"), 料理: opt("料理"), foodie: opt("foodie來源"), 星數: opt("Google星數"), 評論數: opt("Google評論數"), 五星: opt("五星/打卡送"),
+    地點: opt("地點"), 地圖: opt("Google地圖連結"), 貼文: opt("貼文連結"), 貼文日期: opt("最新貼文日期") };
+  const extra = db.prepare(`UPDATE shops SET addr = COALESCE(addr, ?), google_status =
+    CASE WHEN ? THEN '暫時關閉' WHEN google_status = '暫時關閉' THEN NULL ELSE google_status END WHERE id = ?`);
   let nextId = (db.prepare("SELECT MAX(id) m FROM shops").get().m || 0) + 1;
   const added = [];
   const unmatched = [];
@@ -188,6 +193,7 @@ export function applyPrices(db, file) {
       url(O.圖片), url(O.圖片來源),
       id,
     );
+    extra.run(O.地點 >= 0 && !missing(r[O.地點]) ? String(r[O.地點]).trim() : null, r[C.狀態] === "暫時關閉" ? 1 : 0, id);
   }
   db.exec("COMMIT");
 
@@ -244,11 +250,14 @@ export function applyPrices(db, file) {
     const handles = handlesOf(r);
     const num = (x) => (x == null || isNaN(Number(x)) ? null : Number(x));
     const search = [name, type, note, city, district, cell(C.招牌菜), ...handles].filter(Boolean).join("").toLowerCase();
-    // 沒有 Google 地點資料，先給一個用店名＋地區搜尋的 Google Maps 連結
-    const gmaps = "https://www.google.com/maps/search/?api=1&query=" +
+    // 清單沒有 Google 地圖連結時，給一個用店名＋地區搜尋的 Google Maps 連結
+    const link = (i) => (/^https?:\/\//.test(cell(i) || "") ? cell(i) : null);
+    const gmaps = link(O.地圖) || "https://www.google.com/maps/search/?api=1&query=" +
       encodeURIComponent([name, city, district === "其他" ? "" : district].join(" ").trim());
-    ins.run(id, city, district, name, type, note, categoryOf(name, type), post?.[1] || null, gmaps,
+    ins.run(id, city, district, name, type, note, categoryOf(name, type), post?.[1] || link(O.貼文), gmaps,
       num(cell(O.星數)), num(cell(O.評論數)), cell(O.五星), search);
+    const day = /^\d{4}-\d{2}-\d{2}/.exec(cell(O.貼文日期) || "")?.[0];
+    if (day) db.prepare("UPDATE shops SET post_date = ? WHERE id = ?").run(day, id);
     handles.forEach((h, pos) => insSF.run(id, h, pos));
     return id;
   }
@@ -258,8 +267,9 @@ export function applyPrices(db, file) {
 
   const n = (sql) => db.prepare(sql).get().n;
   console.log(`價格清單：${path.basename(file)}`);
+  console.log(`  整理：排除永久歇業 ${cleaned.closed} 列、使用者刪除 ${cleaned.excluded} 列，合併同名 ${cleaned.merged} 列`);
   if (foodieCount) console.log(`  foodie名單：${foodieCount} 位（依追蹤數排名）`);
-  if (added.length) console.log(`  新增 ${added.length} 家（Excel 有、原資料沒有；沒有照片與 Google 地圖資料）`);
+  if (added.length) console.log(`  新增 ${added.length} 家（Excel 有、原資料沒有）`);
   if (photoFix.hidden || photoFix.replaced) console.log(`  照片修正：撤掉 ${photoFix.hidden} 張非店家圖，另有 ${photoFix.replaced} 家補上網路圖`);
   if (photoFix.missing.length) console.warn(`  ⚠ 照片修正清單裡 ${photoFix.missing.length} 個照片檔找不到店家：${photoFix.missing.join("、")}`);
   if (removed.length) console.log(`  移除 ${removed.length} 家（Excel 已合併或排除）：${removed.join("、")}`);

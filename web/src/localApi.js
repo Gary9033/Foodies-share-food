@@ -2,11 +2,21 @@
 // 回傳格式與 server/api.js 相同，元件不需要知道資料從哪來。
 let datasetPromise = null;
 
+// 補回 data.json 省略的欄位（見 server/api.js 的 slim）
+function restore(s) {
+  s.foodies ??= [];
+  s.meals ??= [];
+  s.priceLinks ??= [];
+  s.gmaps ??= "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent([s.name, s.city, s.district === "其他" ? "" : s.district].join(" ").trim());
+  s._s ??= [s.name, s.type, s.note, s.city, s.district, s.dish, ...s.foodies].filter(Boolean).join("").toLowerCase();
+}
+
 function loadDataset() {
   datasetPromise ??= fetch(import.meta.env.BASE_URL + "data.json").then((res) => {
     if (!res.ok) throw new Error(`載入資料失敗（${res.status}）`);
     return res.json();
-  }).catch((err) => { datasetPromise = null; throw err; });
+  }).then((d) => { d.shops.forEach(restore); return d; }).catch((err) => { datasetPromise = null; throw err; });
   return datasetPromise;
 }
 

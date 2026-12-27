@@ -21,6 +21,21 @@ function Chip({ selected, onClick, children, n }) {
   );
 }
 
+// 店家卡片分批顯示，一次畫幾百張會卡。條件改變時用 key 重設
+const PAGE = 48;
+function CardList({ shops, showPlace, style }) {
+  const [n, setN] = useState(PAGE);
+  const rest = shops.length - n;
+  return (
+    <div style={style}>
+      <div className="cards">{shops.slice(0, n).map((s) => <ShopCard key={s.id} shop={s} showPlace={showPlace} />)}</div>
+      {rest > 0 && (
+        <button type="button" className="show-all" onClick={() => setN(n + PAGE)}>再看 {Math.min(PAGE, rest)} 家（還有 {rest} 家）</button>
+      )}
+    </div>
+  );
+}
+
 function Status({ state }) {
   if (state.error) return <p className="status-msg error">{state.error.message}</p>;
   if (state.loading && !state.data) return <p className="status-msg">載入中…</p>;
@@ -53,9 +68,7 @@ function Home({ meta, onCity }) {
             <>
               <p className="sub">找到 {res.data.count} 家</p>
               {res.data.count > 0 && (
-                <div className="cards" style={{ marginBottom: 20 }}>
-                  {res.data.shops.map((s) => <ShopCard key={s.id} shop={s} showPlace />)}
-                </div>
+                <CardList key={q} shops={res.data.shops} showPlace style={{ marginBottom: 20 }} />
               )}
             </>
           )}
@@ -149,7 +162,7 @@ function District({ meta, view, setFilter }) {
         <p className="sub">此區尚無資料。</p>
       )}
       {d.count > 0 ? (
-        <div className="cards">{d.shops.map((s) => <ShopCard key={s.id} shop={s} />)}</div>
+        <CardList key={[view.cat, view.meal, view.price, view.sort].join("|")} shops={d.shops} />
       ) : (
         f.total > 0 && <p className="sub">沒有符合篩選的店家。把料理、時段或人均改回「全部」，就會看到本區所有店家。</p>
       )}

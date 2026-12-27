@@ -111,9 +111,18 @@ export function buildMeta(db) {
 }
 
 // 整份資料一次給前端（靜態版的 data.json）：首頁資料 + 全部店家，店家附搜尋用文字 _s
+// Cloudflare 單一檔案上限 25 MiB，所以空欄位和前端能自己補回的內容都不放（見 web/src/localApi.js 的 restore）
+const GMAPS_SEARCH = "https://www.google.com/maps/search/";
+function slim(s) {
+  if (s.imgSrc === s.gmaps) s.imgSrc = null;
+  if (s.gmaps?.startsWith(GMAPS_SEARCH)) s.gmaps = null;
+  s.priceLinks = s.priceLinks.filter((u) => u !== s.url && u !== s.gmaps);
+  return Object.fromEntries(Object.entries(s).filter(([, v]) => v != null && !(Array.isArray(v) && !v.length)));
+}
+
 export function buildDataset(db) {
   const shops = db.prepare(`SELECT ${SHOP_COLUMNS} FROM shops s ORDER BY s.id`).all()
-    .map((r) => ({ ...toShop(r), _s: r.search_text || "" }));
+    .map((r) => slim({ ...toShop(r), _s: r.from_excel ? null : r.search_text || "" }));
   return { meta: buildMeta(db), shops };
 }
 
