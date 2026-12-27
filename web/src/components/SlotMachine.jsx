@@ -53,7 +53,7 @@ function Bulbs() {
 }
 
 export default function SlotMachine({ meta }) {
-  const [slot, setSlot] = useState({ city: "", district: "", cat: "", price: "", star: "" });
+  const [slot, setSlot] = useState({ city: "", district: "", cat: "", meal: "", price: "", star: "" });
   const [phase, setPhase] = useState("idle"); // idle | spinning | tease | win
   const [strips, setStrips] = useState([[null], [null], [null]]);
   const [landed, setLanded] = useState([false, false, false]);
@@ -80,6 +80,7 @@ export default function SlotMachine({ meta }) {
   const set = (patch) => setSlot((s) => ({ ...s, ...patch }));
   const dists = slot.city ? meta.districts.filter((d) => d.city === slot.city).map((d) => d.district).sort() : [];
   const catOpts = [["", "不限"], ...meta.categories.map((c) => [c, c])];
+  const mealOpts = [["", "不限"], ...meta.meals.map((m) => [m, m]), ["none", "時段不明"]];
 
   function pullLever() {
     if (reducedMotion() || !leverRef.current) return;
@@ -193,7 +194,7 @@ export default function SlotMachine({ meta }) {
   return (
     <section id="slot" className="slotbox" aria-label="拉霸機：今天吃什麼">
       <h2>拉霸機：今天吃什麼？</h2>
-      <p className="sub">先投幣選條件（縣市／區、料理、人均、星數），再拉霸：<b>三個轉輪最後一定停在同一家，中獎必中</b>，轉出今天推薦吃的那家。</p>
+      <p className="sub">先投幣選條件（縣市／區、料理、時段、人均、星數），再拉霸：<b>三個轉輪最後一定停在同一家，中獎必中</b>，轉出今天推薦吃的那家。</p>
       <div className="coins">
         <div className="coin-card">
           <div className="coin-head"><span className="coin">縣</span>去哪個縣市／區？</div>
@@ -209,6 +210,10 @@ export default function SlotMachine({ meta }) {
         <div className="coin-card">
           <div className="coin-head"><span className="coin">吃</span>想吃什麼料理？</div>
           <CoinOpts value={slot.cat} opts={catOpts} onPick={(v) => set({ cat: v })} />
+        </div>
+        <div className="coin-card">
+          <div className="coin-head"><span className="coin">時</span>哪一餐？</div>
+          <CoinOpts value={slot.meal} opts={mealOpts} onPick={(v) => set({ meal: v })} />
         </div>
         <div className="coin-card">
           <div className="coin-head"><span className="coin">價</span>人均預算？</div>

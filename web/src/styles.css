@@ -168,7 +168,7 @@ h1,h2,h3{margin:0}
 .slotbox h2{font-family:"Noto Serif TC",serif;font-size:1.6rem}
 .slotbox .sub{color:var(--muted);margin:6px 0 18px;font-size:.95rem}
 .slotbox .sub b{color:var(--ink)}
-.coins{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.coins{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .coin-card{border:1px solid var(--line);border-radius:var(--radius);padding:14px;background:var(--bg)}
 .coin-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-weight:700}
 .coin{flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
