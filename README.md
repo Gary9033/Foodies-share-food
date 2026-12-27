@@ -27,7 +27,7 @@
 ## 可以做什麼
 
 - **地圖找店**：點縣市、再選區，看這一帶有哪些 foodie 推薦的店。
-- **篩選**：依料理分類（咖啡甜點、小吃、火鍋、燒肉、日式…）、實際人均價位、Google 星數縮小範圍。
+- **篩選**：依料理分類（咖啡甜點、小吃、火鍋、燒肉、日式…）、用餐時段（早餐、午餐、晚餐，依營業時間推算）、實際人均價位、Google 星數縮小範圍。
 - **拉霸機**：設好條件拉一下，一定抽中一家符合條件的店。
 - **看是誰推薦的**：每家店都列出推薦它的 foodie 與招牌菜價格。
 
@@ -161,7 +161,7 @@ npm run prices   # 讀根目錄最新日期的「*價格清單*.xlsx」：更新
 |---|---|
 | `GET /data.json` | 整份資料：`meta`（同 `/api/meta`）與 `shops`（全部店家） |
 | `GET /api/meta` | 統計、縣市／區筆數、地圖、foodie 名單、料理分類 |
-| `GET /api/shops?city=&district=&q=&cat=&price=&star=&sort=rating&facets=1` | 店家列表（`facets=1` 附料理／人均分級數量；`price=1..4` 或 `none` 依實際人均分級） |
+| `GET /api/shops?city=&district=&q=&cat=&meal=&price=&star=&sort=rating&facets=1` | 店家列表（`facets=1` 附料理／時段／人均分級數量；`meal=早餐`、`午餐`、`晚餐` 或 `none`（時段不明）；`price=1..4` 或 `none` 依實際人均分級） |
 | `GET /api/shops/:id` | 單一店家 |
 | `GET /api/slot?…` | 拉霸機：符合條件的店數 |
 | `GET /api/slot/spin?…` | 拉霸機：抽一家（必中） |

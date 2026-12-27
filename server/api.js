@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import express from "express";
 import { CATEGORY_NAMES } from "./categories.js";
+import { MEAL_NAMES, mealsOf } from "./meals.js";
 import { IMG_DIR } from "./paths.js";
 
 export const SHOP_COLUMNS = `
@@ -42,6 +43,7 @@ export function toShop(r) {
     imgNote: r.img_note,
     gmaps: r.gmaps,
     hours: r.hours,
+    meals: mealsOf(r.hours),
     addr: r.addr,
     phone: r.phone,
     site: r.site,
@@ -104,6 +106,7 @@ export function buildMeta(db) {
     extraFoodies: all(`SELECT sf.handle, COUNT(*) AS count FROM shop_foodies sf
       WHERE sf.handle NOT IN (SELECT handle FROM foodies) GROUP BY sf.handle ORDER BY count DESC, sf.handle`),
     categories: CATEGORY_NAMES,
+    meals: MEAL_NAMES,
   };
 }
 
@@ -125,6 +128,7 @@ function buildWhere(f, skip = []) {
   if (use("district")) { c.push("s.district = ?"); p.push(f.district); }
   if (use("q")) { c.push("instr(s.search_text, ?) > 0"); p.push(f.q.toLowerCase()); }
   if (use("cat")) { c.push("s.category = ?"); p.push(f.cat); }
+  if (use("meal")) { c.push("has_meal(s.hours, ?) = 1"); p.push(f.meal); }
   if (use("price")) {
     // 依 Excel 實際人均分級（見 scripts/prices.mjs 的 AVG_BANDS）
     if (f.price === "none") c.push("s.avg_band IS NULL");
@@ -139,18 +143,33 @@ function buildWhere(f, skip = []) {
   return { sql: c.length ? "WHERE " + c.join(" AND ") : "", params: p };
 }
 
+// 一家店可屬於多個時段，所以各時段相加會超過 total
+function countMeals(lists) {
+  const n = (test) => lists.filter(test).length;
+  return {
+    total: lists.length,
+    items: [...MEAL_NAMES.map((key) => ({ key, count: n((m) => m.includes(key)) })), { key: "none", count: n((m) => !m.length) }],
+  };
+}
+
 function filtersFrom(query) {
   return {
     city: str(query.city),
     district: str(query.district),
     q: str(query.q),
     cat: str(query.cat),
+    meal: str(query.meal),
     price: str(query.price),
     star: str(query.star),
   };
 }
 
 export function createApi(db) {
+  // 用餐時段由營業時間推算；meal=none 是時段不明的店
+  db.function("has_meal", { deterministic: true }, (hours, meal) => {
+    const meals = mealsOf(hours);
+    return (meal === "none" ? !meals.length : meals.includes(meal)) ? 1 : 0;
+  });
   const router = express.Router();
   const all = (sql, params = []) => db.prepare(sql).all(...params);
   const get = (sql, params = []) => db.prepare(sql).get(...params);
@@ -158,7 +177,7 @@ export function createApi(db) {
   // 一次載入首頁需要的東西：統計、縣市、區、地圖、foodie 名單
   router.get("/meta", (_req, res) => res.json(buildMeta(db)));
 
-  // 店家列表：?city=&district=&q=&cat=&price=&star=&sort=rating&facets=1
+  // 店家列表：?city=&district=&q=&cat=&meal=&price=&star=&sort=rating&facets=1
   router.get("/shops", (req, res) => {
     const f = filtersFrom(req.query);
     const w = buildWhere(f);
@@ -167,13 +186,15 @@ export function createApi(db) {
     const out = { count: shops.length, shops };
 
     if (req.query.facets) {
-      // 和原網頁一樣：料理數量套用價格條件、價格數量套用料理條件
-      const scope = buildWhere(f, ["cat", "price"]);
+      // 和原網頁一樣：每一排的數量套用其他排的條件，但不套用自己
+      const scope = buildWhere(f, ["cat", "meal", "price"]);
       const byCat = buildWhere(f, ["cat"]);
+      const byMeal = buildWhere(f, ["meal"]);
       const byPrice = buildWhere(f, ["price"]);
       out.facets = {
         total: get(`SELECT COUNT(*) n FROM shops s ${scope.sql}`, scope.params).n,
         categories: all(`SELECT s.category AS key, COUNT(*) AS count FROM shops s ${byCat.sql} GROUP BY s.category`, byCat.params),
+        meals: countMeals(all(`SELECT s.hours FROM shops s ${byMeal.sql}`, byMeal.params).map((r) => mealsOf(r.hours))),
         prices: all(`SELECT COALESCE(s.avg_band, 'none') AS key, COUNT(*) AS count FROM shops s ${byPrice.sql}
                      GROUP BY COALESCE(s.avg_band, 'none')`, byPrice.params),
       };

@@ -93,17 +93,18 @@ function City({ meta, city, onDistrict }) {
 // 區：篩選＋店家卡片（篩選與數量都由資料庫算）
 function District({ meta, view, setFilter }) {
   const res = useApi("/shops", {
-    city: view.city, district: view.district, cat: view.cat, price: view.price, sort: view.sort, facets: 1,
+    city: view.city, district: view.district, cat: view.cat, meal: view.meal, price: view.price, sort: view.sort, facets: 1,
   });
   const d = res.data;
   if (!d) return <><h2>{view.city} {view.district}</h2><Status state={res} /></>;
 
   const f = d.facets;
   const catCount = Object.fromEntries(f.categories.map((c) => [c.key, c.count]));
+  const mealCount = Object.fromEntries(f.meals.items.map((m) => [m.key, m.count]));
   const priceCount = Object.fromEntries(f.prices.map((p) => [String(p.key), p.count]));
   const catTotal = f.categories.reduce((a, c) => a + c.count, 0);
   const priceTotal = f.prices.reduce((a, p) => a + p.count, 0);
-  const filtered = view.cat || view.price;
+  const filtered = view.cat || view.meal || view.price;
 
   return (
     <>
@@ -117,6 +118,16 @@ function District({ meta, view, setFilter }) {
             {meta.categories.filter((c) => catCount[c]).map((c) => (
               <Chip key={c} selected={view.cat === c} n={catCount[c]} onClick={() => setFilter({ cat: c })}>{c}</Chip>
             ))}
+          </div>
+          <div className="group-label">時段</div>
+          <div className="chips">
+            <Chip selected={!view.meal} n={f.meals.total} onClick={() => setFilter({ meal: "" })}>全部</Chip>
+            {meta.meals.filter((m) => mealCount[m]).map((m) => (
+              <Chip key={m} selected={view.meal === m} n={mealCount[m]} onClick={() => setFilter({ meal: m })}>{m}</Chip>
+            ))}
+            {mealCount.none > 0 && (
+              <Chip selected={view.meal === "none"} n={mealCount.none} onClick={() => setFilter({ meal: "none" })}>時段不明</Chip>
+            )}
           </div>
           <div className="group-label">人均</div>
           <div className="chips">
@@ -140,7 +151,7 @@ function District({ meta, view, setFilter }) {
       {d.count > 0 ? (
         <div className="cards">{d.shops.map((s) => <ShopCard key={s.id} shop={s} />)}</div>
       ) : (
-        f.total > 0 && <p className="sub">沒有符合篩選的店家。把料理或人均改回「全部」，就會看到本區所有店家。</p>
+        f.total > 0 && <p className="sub">沒有符合篩選的店家。把料理、時段或人均改回「全部」，就會看到本區所有店家。</p>
       )}
     </>
   );

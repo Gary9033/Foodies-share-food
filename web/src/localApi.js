@@ -18,6 +18,7 @@ function filtersFrom(params) {
     district: str(params.district),
     q: str(params.q),
     cat: str(params.cat),
+    meal: str(params.meal),
     price: str(params.price),
     star: str(params.star),
   };
@@ -31,6 +32,7 @@ function matcher(f, skip = []) {
   if (use("district")) tests.push((s) => s.district === f.district);
   if (use("q")) { const q = f.q.toLowerCase(); tests.push((s) => s._s.includes(q)); }
   if (use("cat")) tests.push((s) => s.category === f.cat);
+  if (use("meal")) tests.push((s) => (f.meal === "none" ? !s.meals.length : s.meals.includes(f.meal)));
   if (use("price")) {
     if (f.price === "none") tests.push((s) => s.avgBand == null);
     else if (/^[1-4]$/.test(f.price)) { const b = Number(f.price); tests.push((s) => s.avgBand === b); }
@@ -48,6 +50,15 @@ function countBy(list, keyOf) {
   const m = new Map();
   for (const s of list) { const k = keyOf(s); m.set(k, (m.get(k) || 0) + 1); }
   return [...m].map(([key, count]) => ({ key, count }));
+}
+
+// 一家店可屬於多個時段，所以各時段相加會超過 total
+function countMeals(list, names) {
+  const n = (test) => list.filter(test).length;
+  return {
+    total: list.length,
+    items: [...names.map((key) => ({ key, count: n((s) => s.meals.includes(key)) })), { key: "none", count: n((s) => !s.meals.length) }],
+  };
 }
 
 // 不重複地隨機取 n 家
@@ -72,10 +83,11 @@ export async function localApi(path, params = {}) {
       : hit;
     const out = { count: list.length, shops: list };
     if (params.facets) {
-      // 和 server/api.js 一樣：料理數量套用價格條件、價格數量套用料理條件
+      // 和 server/api.js 一樣：每一排的數量套用其他排的條件，但不套用自己
       out.facets = {
-        total: shops.filter(matcher(f, ["cat", "price"])).length,
+        total: shops.filter(matcher(f, ["cat", "meal", "price"])).length,
         categories: countBy(shops.filter(matcher(f, ["cat"])), (s) => s.category),
+        meals: countMeals(shops.filter(matcher(f, ["meal"])), meta.meals),
         prices: countBy(shops.filter(matcher(f, ["price"])), (s) => s.avgBand ?? "none"),
       };
     }

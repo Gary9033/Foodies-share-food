@@ -18,18 +18,18 @@ function HeroTitle({ count }) {
   );
 }
 
-const HOME = { city: null, district: null, cat: "", price: "", sort: "" };
+const HOME = { city: null, district: null, cat: "", meal: "", price: "", sort: "" };
 
 // 網址記住目前的縣市／區／篩選，方便分享（?city=台北市&district=大安區）
 function viewFromUrl() {
   const p = new URLSearchParams(location.search);
   const city = p.get("city");
   return { ...HOME, city, district: city ? p.get("district") : null,
-    cat: p.get("cat") || "", price: p.get("price") || "", sort: p.get("sort") || "" };
+    cat: p.get("cat") || "", meal: p.get("meal") || "", price: p.get("price") || "", sort: p.get("sort") || "" };
 }
 function viewToUrl(v) {
   const p = new URLSearchParams();
-  for (const k of ["city", "district", "cat", "price", "sort"]) if (v[k]) p.set(k, v[k]);
+  for (const k of ["city", "district", "cat", "meal", "price", "sort"]) if (v[k]) p.set(k, v[k]);
   const qs = p.toString();
   history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
 }
