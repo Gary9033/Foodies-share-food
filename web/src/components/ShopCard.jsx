@@ -30,7 +30,7 @@ export function PriceLevel({ shop: s }) {
   );
 }
 
-export default function ShopCard({ shop: s, showPlace }) {
+export default function ShopCard({ shop: s, showPlace, detailsOpen = false }) {
   const [imgOk, setImgOk] = useState(true);
   const note = s.note?.replace(/^[；;，,、\s]+/, "");
   const info = [
@@ -87,7 +87,7 @@ export default function ShopCard({ shop: s, showPlace }) {
         </div>
 
         {hasMore ? (
-          <details className="more">
+          <details className="more" open={detailsOpen}>
             <summary>價格來源與店家資訊</summary>
             {info.length > 0 && (
               <ul className="info-list">{info.map(([k, v]) => <li key={k}><b>{k}</b>{v}</li>)}</ul>

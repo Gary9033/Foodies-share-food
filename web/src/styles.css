@@ -309,6 +309,20 @@ footer{color:var(--muted);font-size:.82rem;margin:28px 0 48px;text-align:center}
 .lever:not(:disabled):active,.crumbs button:active{transform:scale(.96);box-shadow:none}
 .tile:active,.tile:hover:active{transform:scale(.97)}
 
+/* ---- 店家詳細資訊視窗 ---- */
+html:has(.shop-dialog[open]){overflow:hidden}
+.shop-dialog{width:min(480px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 32px);padding:0;border:0;
+  border-radius:var(--radius-lg);background:var(--surface);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;
+  animation:dialog-in 220ms var(--ease-out)}
+.shop-dialog::backdrop{background:rgba(0,0,0,.6)}
+.shop-dialog .card,.shop-dialog .card:hover{border:0;border-radius:0;box-shadow:none;transform:none}
+.shop-dialog .card:hover .card-photo img{transform:none}
+.dialog-close{position:sticky;top:10px;z-index:2;display:grid;place-items:center;width:40px;height:40px;margin:10px 10px -50px auto;
+  padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:1.5rem;line-height:1}
+.dialog-more{display:flex;background:transparent;width:calc(100% - 32px);margin:0 16px 16px}
+@keyframes dialog-in{from{opacity:0;transform:translateY(12px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){.shop-dialog{animation:fade-in 200ms ease}}
+
 /* ======================================================================
    拉霸機台
    ====================================================================== */
