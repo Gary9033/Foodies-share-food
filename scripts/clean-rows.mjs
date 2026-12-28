@@ -15,6 +15,9 @@ export function money(s) {
   return `NT$${n(m[1])}${m[2] ? `–${n(m[2])}` : ""}${m[3] || ""}`;
 }
 
+// 查證時留給自己看的備註（Google 比對過程、為什麼留空），只留在 Excel，不顯示在網站上
+const INTERNAL_NOTE = /Google|未填|未採用|無法確認|無法查證|本輪依來源|^愛食記依|見列|店名(疑似|看起來|可能)/;
+
 const normAddr = (s) => String(s ?? "").replace(/\s/g, "").replace(/^\d{3,6}/, "").replaceAll("臺", "台");
 
 export function cleanRows(header, rows) {
@@ -41,7 +44,7 @@ export function cleanRows(header, rows) {
     for (const c of ["價格", "人均"]) r[I[c]] = money(r[I[c]]);
     // 備註裡的地址已經有自己的欄位；「想去的地點」是整理時的個人清單，不顯示
     if (!blank(r[I.備註])) {
-      r[I.備註] = String(r[I.備註]).split("；").filter((p) => !(addr && normAddr(p) === addr) && !p.startsWith("來自 Google 地圖清單")).join("；") || null;
+      r[I.備註] = String(r[I.備註]).split("；").filter((p) => !(addr && normAddr(p) === addr) && !p.startsWith("來自 Google 地圖清單") && !INTERNAL_NOTE.test(p.replace(/https?:\/\/\S+/g, ""))).join("；") || null;
     }
 
     const old = out.get(key);

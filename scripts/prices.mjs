@@ -161,13 +161,15 @@ export function applyPrices(db, file) {
   const opt = (n) => header.indexOf(n); // 選用欄位，沒有就是 -1
   const O = { 圖片: opt("圖片網址"), 圖片來源: opt("圖片來源連結"), 料理: opt("料理"), foodie: opt("foodie來源"), 星數: opt("Google星數"), 評論數: opt("Google評論數"), 五星: opt("五星/打卡送"),
     地點: opt("地點"), 地圖: opt("Google地圖連結"), 貼文: opt("貼文連結"), 貼文日期: opt("最新貼文日期") };
-  const extra = db.prepare(`UPDATE shops SET addr = COALESCE(addr, ?), google_status =
+  const extra = db.prepare(`UPDATE shops SET addr = COALESCE(addr, ?),
+    grating = COALESCE(grating, ?), gcount = COALESCE(gcount, ?), google_status =
     CASE WHEN ? THEN '暫時關閉' WHEN google_status = '暫時關閉' THEN NULL ELSE google_status END WHERE id = ?`);
   let nextId = (db.prepare("SELECT MAX(id) m FROM shops").get().m || 0) + 1;
   const added = [];
   const unmatched = [];
   const seen = new Set();
   const handlesOf = (r) => (O.foodie < 0 || missing(r[O.foodie]) ? [] : String(r[O.foodie]).split(/[\s,、，]+/).filter((h) => h.startsWith("@")));
+  const numAt = (r, i) => (i < 0 || missing(r[i]) || isNaN(Number(r[i])) ? null : Number(r[i]));
   const removed = dropMissing();
 
   db.exec("BEGIN");
@@ -193,7 +195,8 @@ export function applyPrices(db, file) {
       url(O.圖片), url(O.圖片來源),
       id,
     );
-    extra.run(O.地點 >= 0 && !missing(r[O.地點]) ? String(r[O.地點]).trim() : null, r[C.狀態] === "暫時關閉" ? 1 : 0, id);
+    extra.run(O.地點 >= 0 && !missing(r[O.地點]) ? String(r[O.地點]).trim() : null,
+      numAt(r, O.星數), numAt(r, O.評論數), r[C.狀態] === "暫時關閉" ? 1 : 0, id);
   }
   db.exec("COMMIT");
 
