@@ -31,9 +31,9 @@
 - **拉霸機**：設好條件拉一下，一定抽中一家符合條件的店。
 - **看是誰推薦的**：每家店都列出推薦它的 foodie 與招牌菜價格。
 
-## 推薦新店、回報歇業
+## 回報歇業、資料錯誤
 
-[推薦一家新店](https://github.com/Gary9033/Foodies-share-food/issues/new?template=1-new-shop.yml)，或[回報歇業、資料錯誤](https://github.com/Gary9033/Foodies-share-food/issues/new?template=2-shop-update.yml)。
+店家歇業、搬家或資料不對，可以[在這裡回報](https://github.com/Gary9033/Foodies-share-food/issues/new?template=2-shop-update.yml)。
 
 ## 自己架一個
 
